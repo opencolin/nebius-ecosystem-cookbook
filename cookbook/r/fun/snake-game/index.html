@@ -37,12 +37,12 @@
 <li><strong>Real-time Visualization</strong>: Watch the snakes move, grow, and compete on a 30×30 canvas</li>
 <li><strong>Game Log</strong>: Per-move event tracking with color-coded API latency (teal/yellow/red) and smart auto-scroll</li>
 <li><strong>Latency Graphs</strong>: Interactive per-player time-series graph (hover for exact move + latency) with Min/Median/P90/Max stats</li>
-<li><strong>Configurable</strong>: Choose models from any OpenAI-compatible API</li>
+<li><strong>Configurable</strong>: Choose models from any OpenAI-compatible API through a local, server-side proxy</li>
 <li><strong>Loop Mode</strong>: Auto-restart with a 5-second countdown after each game ends (on by default)</li>
 <li><strong>Collision Avoidance Toggle</strong>: Enable/disable LLM safe-move hints and automatic override (on by default)</li>
 <li><strong>Thinking Mode</strong>: Optionally let models reason before answering via <code>enable_thinking</code> (off by default)</li>
 <li><strong>Visibility Radius</strong>: Adjustable snake vision (1–30 cells, default 5; 30 = full grid)</li>
-<li><strong>Debug Mode</strong>: Console logging with masked auth headers and timestamped request/response correlation</li>
+<li><strong>Debug Mode</strong>: Timestamped request/response correlation without exposing auth headers to the browser</li>
 <li><strong>Model Benchmarking</strong>: Dual-benchmark Speed Test with tabbed results, sortable headers, and sort-by-benchmark menu</li>
 <li><strong>Capped Game Log</strong>: Keeps the 100 most recent entries (older ones trimmed) to stay light over long games</li>
 <li><strong>Fancy UI</strong>: Dark theme with glowing effects and glass panels</li>
@@ -60,14 +60,31 @@
 </ul>
 <h2 id="how-to-play">How to Play</h2>
 <ol>
-<li>Open <code>snake.html</code> in your web browser</li>
-<li>Enter your <strong>API URL</strong> (already filled with Nebius Token Factory endpoint)</li>
-<li>Paste your <strong>API Key</strong></li>
-<li>Click <strong>Load Models</strong> to fetch available models</li>
-<li>Select different models for Player 1 (Red) and Player 2 (Blue) via the searchable dropdowns</li>
-<li>(Optional) Adjust <strong>Options</strong> — Visibility Radius, Collision Avoidance, Thinking Mode, Debug Mode</li>
-<li>Click <strong>Start</strong> to begin the battle</li>
+<li>Set the API key in your current terminal session:</li>
 </ol>
+<p><code>bash
+   read -rsp 'Nebius API key: ' NEBIUS_API_KEY &amp;&amp; echo
+   export NEBIUS_API_KEY</code></p>
+<ol start="2">
+<li>Start the loopback-only game server from this directory:</li>
+</ol>
+<p><code>bash
+   python3 server.py</code></p>
+<ol start="3">
+<li>Open <a href="http://127.0.0.1:8000/snake.html">http://127.0.0.1:8000/snake.html</a>.</li>
+<li>Click <strong>Load Models</strong> to fetch available models.</li>
+<li>Select different models for Player 1 (Red) and Player 2 (Blue) via the searchable dropdowns.</li>
+<li>(Optional) Adjust <strong>Options</strong> — Visibility Radius, Collision Avoidance, Thinking Mode, Debug Mode.</li>
+<li>Click <strong>Start</strong> to begin the battle.</li>
+</ol>
+<p>The API key remains in the Python process. It is never placed in HTML, browser
+storage, browser JavaScript, or a client-side <code>Authorization</code> header. Do not
+commit keys to this repository. Stop the server and <code>unset NEBIUS_API_KEY</code> when
+you are finished if the shell is shared.</p>
+<p>Run the offline proxy/security checks with:</p>
+<div class="codehilite"><pre><span></span><code>python3<span class="w"> </span>-m<span class="w"> </span>unittest<span class="w"> </span>-v<span class="w"> </span>test_server.py
+</code></pre></div>
+
 <p>Controls in the left pane: <strong>Start</strong>, <strong>Pause</strong> ⏸️, <strong>Restart</strong> 🔄, and a <strong>Loop</strong> toggle. The <strong>🔧 Extra</strong> section has the <strong>Speed Test</strong> benchmark and sort buttons.</p>
 <h2 id="whats-new-v1-v2">What's New (v1 → v2)</h2>
 <ul>
@@ -105,7 +122,7 @@
 <p><strong>Tip</strong>: Wall wrapping creates interesting strategies - you might wrap around the board quickly to reach a far-away fruit or trap your opponent!</p>
 <h2 id="tech-stack">Tech Stack</h2>
 <ul>
-<li>Pure HTML/CSS/JavaScript (no build tools required)</li>
+<li>HTML/CSS/JavaScript frontend with a Python standard-library localhost proxy</li>
 <li>Canvas API for game rendering</li>
 <li>OpenAI-compatible API for LLM calls</li>
 <li>Responsive design (stacks vertically on narrow screens)</li>
@@ -115,6 +132,8 @@
 ├── style.css       # Styling and animations
 ├── game.js         # Game logic, rendering, and API integration
 ├── benchmark.js    # Model performance testing system
+├── server.py       # Static server + narrow server-side API proxy
+├── test_server.py  # Proxy/security regression tests
 └── README.md       # This file
 </code></pre></div>
 
@@ -138,17 +157,41 @@
 <p><strong>Note:</strong> There is no fixed "turn delay" — snakes move at the natural speed of their model's responses. If you want to add artificial pacing, you would add a delay inside <code>moveSnakeWithLLM</code> before it recurses.</p>
 </blockquote>
 <h2 id="api-compatibility">API Compatibility</h2>
-<p>Works with any OpenAI-compatible API that supports:
+<p>The server defaults to Nebius Token Factory. It works with any OpenAI-compatible
+API that supports:
 - <code>GET /models</code> endpoint (verbose metadata is tried first for modality filtering, with plain fallback)
 - <code>POST /chat/completions</code> endpoint
 - Standard message format</p>
-<p>Tested with Nebius Token Factory but should work with others (OpenAI, compatible proxies, Ollama, LM Studio). Models are filtered by <strong>output modality</strong>: any model that produces text output is included (so vision-capable text LLMs like <code>moonshotai/Kimi-K2.6</code> are selectable), while pure image/audio generation models are excluded.</p>
+<p>To use another endpoint, configure it on the server, not in the browser:</p>
+<div class="codehilite"><pre><span></span><code><span class="nb">read</span><span class="w"> </span>-rsp<span class="w"> </span><span class="s1">'Provider API key: '</span><span class="w"> </span>OPENAI_API_KEY<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span>
+<span class="nb">export</span><span class="w"> </span>OPENAI_API_KEY
+<span class="nb">export</span><span class="w"> </span><span class="nv">TOKEN_FACTORY_BASE_URL</span><span class="o">=</span><span class="s1">'https://example.com/v1/'</span>
+python3<span class="w"> </span>server.py
+</code></pre></div>
+
+<p><code>OPENAI_API_KEY</code> is required when <code>TOKEN_FACTORY_BASE_URL</code> is explicitly set;
+the server never falls back to <code>NEBIUS_API_KEY</code> for a custom upstream, and an
+ambient OpenAI key is never sent to the default Nebius endpoint.
+<code>TOKEN_FACTORY_BASE_URL</code> must be an absolute HTTP(S) URL without embedded
+credentials, query parameters, or fragments. Custom network endpoints must use
+HTTPS; plain HTTP is accepted only for <code>localhost</code>, <code>127.0.0.1</code>, or <code>::1</code> local
+providers. The browser can only call the
+proxy's allowlisted <code>/api/models</code> and <code>/api/chat/completions</code> routes; it cannot
+choose an arbitrary upstream URL. The server binds to <code>127.0.0.1</code> and does not
+enable CORS.</p>
+<p>Upstream redirects are rejected with HTTP 502 so credentials cannot be forwarded
+to a different destination or a route outside the allowlist. Configure the final
+API base URL directly if your provider uses a redirect.</p>
+<p>Models are filtered by <strong>output modality</strong>: any model that produces text output
+is included (so vision-capable text LLMs like <code>moonshotai/Kimi-K2.6</code> are
+selectable), while pure image/audio generation models are excluded.</p>
 <h2 id="troubleshooting">Troubleshooting</h2>
 <p><strong>"Failed to load models" error:</strong>
-- Check your API URL ends with <code>/</code>
-- Verify your API key is correct
-- Check browser console (F12) for detailed errors
-- Some APIs require CORS to be configured to work from the browser</p>
+- Confirm you opened the game through <code>python3 server.py</code>, not as a <code>file://</code> URL
+- Check that <code>NEBIUS_API_KEY</code> or <code>OPENAI_API_KEY</code> was exported before the server started
+- If using a custom provider, verify <code>TOKEN_FACTORY_BASE_URL</code>
+- Read the server terminal for an upstream HTTP status
+- Check browser console (F12) for detailed errors</p>
 <p><strong>Snakes don't seem smart:</strong>
 - Try different models - some are better at this task than others
 - Models get the full 30s timeout to respond; slower models simply move less often

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Stateless Responses API · Nebius Token Factory Cookbook</title>
+<link rel="stylesheet" href="../../../../assets/css/main.css" />
+<link rel="stylesheet" href="../../../../assets/cookbook.css" />
+</head>
+<body>
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="../../../../index.html" aria-label="Nebius — home"><span class="brand-logo" id="nav-logo"></span></a>
+    <div class="nav-links" id="nav-menu">
+      <a href="../../../../index.html">Ecosystem</a>
+      <a href="../../../../cookbook/index.html">Cookbook</a>
+      <a href="../../../../blueprints/index.html">Agent Blueprints</a>
+      <a href="../../../../devsite/index.html">Builder devsite</a>
+    </div>
+    <div class="nav-actions">
+      <a class="nav-cta" href="https://github.com/nebius/token-factory-cookbook" target="_blank" rel="noopener">Cookbook repo ↗</a>
+      <button class="nav-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="nav-menu"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</nav>
+<div class="cb-recipe container">
+  <div class="cb-crumb"><a href="../../../../cookbook/index.html">← Cookbook</a><a class="btn secondary" href="https://github.com/nebius/token-factory-cookbook/tree/main/api/responses" target="_blank" rel="noopener">View source on GitHub ↗</a></div>
+  
+  <article class="cb-content">
+<h1 id="stateless-responses-api">Stateless Responses API</h1>
+<p>Token Factory exposes the OpenAI-compatible <code>POST /v1/responses</code> endpoint. This
+example deliberately uses <strong>stateless</strong> requests: send each request as an independent
+first turn and keep any conversation history in your application.</p>
+<h2 id="run-the-example">Run the example</h2>
+<p>Choose a model that is currently available in your Token Factory project. The
+example intentionally has no hard-coded model fallback, because Public
+Serverless availability changes over time.</p>
+<div class="codehilite"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">NEBIUS_API_KEY</span><span class="o">=</span><span class="s2">"..."</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">NEBIUS_MODEL</span><span class="o">=</span><span class="s2">"your-current-model-id"</span>
+python<span class="w"> </span>api/responses/responses_stateless.py<span class="w"> </span><span class="s2">"Why are stateless APIs easy to retry?"</span>
+</code></pre></div>
+
+<p>Add <code>--stream</code> to print streaming text deltas.</p>
+<h2 id="scope-and-validation">Scope and validation</h2>
+<p>This example sets <code>store=False</code> and does not use <code>previous_response_id</code> or replay
+provider response items. Its offline tests verify request construction and text-delta
+handling; they do not establish the server's current support for conversation persistence.</p>
+<p>Install dependencies with <code>python -m pip install -r api/responses/requirements.txt</code>.
+Run offline tests with <code>python -m unittest discover -s api/responses -p "test_*.py"</code>.
+Both normal and streaming runs call a paid API; no authenticated inference was run
+for this refresh.</p>
+<p>See the <a href="https://docs.tokenfactory.nebius.com/api-reference/inference/create-a-response">Responses API reference</a>.</p>
+  </article>
+</div>
+<footer><div class="container"><div class="footer-bottom">
+  <span>Recipes © Nebius · <a href="https://github.com/nebius/token-factory-cookbook" target="_blank" rel="noopener">nebius/token-factory-cookbook</a> (MIT). Rendered for an ecosystem demo.</span>
+  <span><a href="../../../../index.html">Ecosystem &amp; Partners</a></span>
+</div></div></footer>
+<script src="../../../../assets/js/main.js"></script>
+<script src="../../../../assets/nav-logo.js"></script>
+</body>
+</html>

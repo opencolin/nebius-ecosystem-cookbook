@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Footnote: sourced spreadsheet models from reports with Inkling 2 Small · Nebius Token Factory Cookbook</title>
+<link rel="stylesheet" href="../../../../assets/css/main.css" />
+<link rel="stylesheet" href="../../../../assets/cookbook.css" />
+</head>
+<body>
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="../../../../index.html" aria-label="Nebius — home"><span class="brand-logo" id="nav-logo"></span></a>
+    <div class="nav-links" id="nav-menu">
+      <a href="../../../../index.html">Ecosystem</a>
+      <a href="../../../../cookbook/index.html">Cookbook</a>
+      <a href="../../../../blueprints/index.html">Agent Blueprints</a>
+      <a href="../../../../devsite/index.html">Builder devsite</a>
+    </div>
+    <div class="nav-actions">
+      <a class="nav-cta" href="https://github.com/nebius/token-factory-cookbook" target="_blank" rel="noopener">Cookbook repo ↗</a>
+      <button class="nav-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="nav-menu"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</nav>
+<div class="cb-recipe container">
+  <div class="cb-crumb"><a href="../../../../cookbook/index.html">← Cookbook</a><a class="btn secondary" href="https://github.com/nebius/token-factory-cookbook/tree/main/apps/footnote" target="_blank" rel="noopener">View source on GitHub ↗</a></div>
+  
+  <article class="cb-content">
+<h1 id="footnote-sourced-spreadsheet-models-from-reports-with-inkling-2-small">Footnote: sourced spreadsheet models from reports with Inkling 2 Small</h1>
+<p>Upload a report PDF and get a spreadsheet model in which every number cites the page and line it came from, plus a check of the report's own claims.</p>
+<p><strong>Thinking Machines' Inkling 2 Small</strong> on <a href="https://tokenfactory.nebius.com">Nebius Token Factory</a> reads the pages, decides what to model, writes the cells and formulas with a source for each one, runs Python for the arithmetic, and judges each claim. Footnote then checks the work without the model: every number is looked up in the PDF's text, every formula is recomputed, and anything without a source is flagged.</p>
+<p><img alt="The sheet beside the report: click a number and the line it came from is highlighted" src="docs/footnote-run.png" /></p>
+<h2 id="what-youll-build">What you'll build</h2>
+<p>A Next.js app with four ways in: one PDF, a scanned PDF, two PDFs to compare, or the bundled public report.</p>
+<p>Footnote reads a report two ways at once, and each has its own job:</p>
+<ol>
+<li><strong>Inkling 2 Small reads the pages with vision.</strong> When it opens a page, it gets the page image together with that page's text. It reads tables, layout and charts from the image, and can zoom into a chart. A scanned page has no text, so Inkling reads it from the image alone.</li>
+<li><strong>pdf.js extracts the exact printed text</strong> of every page, with the position of each word, without a model call.</li>
+<li><strong>The code verifies Inkling's work against that text.</strong> Every number Inkling writes into the sheet must appear on the page it cites, every quote must be real, and every formula is recomputed. A value Inkling read off a chart has no printed text to check, so it is marked as a chart reading rather than verified.</li>
+</ol>
+<p>In the bundled EIA run, Inkling viewed all 5 page images and zoomed into the Brent price chart four times before it wrote a cell; the agent trace shows each image it was sent.</p>
+<table>
+<thead>
+<tr>
+<th>Inkling 2 Small does</th>
+<th>Footnote's code does, with no model call</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Finds its way with <code>list_pages</code> and <code>search_pages</code>, and reads pages with <code>view_page</code>: the page image plus its text, with zoom</td>
+<td>Extracts each page's text with positions (pdf.js), renders the page images Inkling sees, builds the outline and runs the search</td>
+</tr>
+<tr>
+<td>Decides what to model and writes cells with <code>write_cells</code>: a value or formula, a label, and a source (document, page, quote)</td>
+<td>Checks every number is on its cited page and every quote is real, and answers at once so the model can fix a citation on its next step</td>
+</tr>
+<tr>
+<td>Writes Python with <code>run_python</code> for arithmetic and chart reading</td>
+<td>Runs it in a sandbox with no network, no access to your files and a 20 second limit (macOS; see below)</td>
+</tr>
+<tr>
+<td>Judges the report's claims with <code>submit_claims</code>: supported, contradicted or not checkable</td>
+<td>Recomputes every formula, adds up totals, flags unsourced cells, marks chart readings as such</td>
+</tr>
+<tr>
+<td>Reads scanned pages from their images before the analysis starts</td>
+<td>Labels those matches "the model's reading", never "PDF text"</td>
+</tr>
+</tbody>
+</table>
+<p>On the run page, click any number to see its source highlighted on the page, edit a cell and recheck it without the model, read the claims and the Python behind them, step through the agent trace, and download an <code>.xlsx</code> with live formulas, a Sources sheet and a Claims sheet. The start page searches every number from every run.</p>
+<h2 id="why-inkling-2-small">Why Inkling 2 Small</h2>
+<p>Thinking Machines <a href="https://thinkingmachines.ai/model-card/inkling-2-small/">describe it</a> as "especially strong in finance and quantitative reasoning over spreadsheets, filings and documents": a 594B-parameter (17B active) open-weight model with image input and up to 1M tokens of context.</p>
+<h2 id="use-cases">Use cases</h2>
+<table>
+<thead>
+<tr>
+<th>Who</th>
+<th>What they give Footnote</th>
+<th>What they get</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Equity and credit analysts</td>
+<td>A quarterly or annual report</td>
+<td>A starter model where every input links to its page, ready to extend</td>
+</tr>
+<tr>
+<td>Finance and FP&amp;A teams</td>
+<td>Board packs and monthly reviews</td>
+<td>A workbook that recalculates, and the stated variances that don't add up</td>
+</tr>
+<tr>
+<td>Audit and review</td>
+<td>A report before it is published</td>
+<td>Each number in the text tied back to the tables, with the arithmetic shown</td>
+</tr>
+<tr>
+<td>Energy and macro analysts</td>
+<td>EIA, Fed or central bank outlooks, including old scanned releases</td>
+<td>Forecast tables in a sheet, and what changed between two issues</td>
+</tr>
+</tbody>
+</table>
+<h2 id="how-it-works">How it works</h2>
+<div class="codehilite"><pre><span></span><code>flowchart LR
+  A[PDF, scan or two PDFs] --&gt; V[Page images]
+  A --&gt; B[pdf.js: exact text&lt;br/&gt;with word positions]
+  V --&gt;|view_page: what Inkling sees| C{Inkling 2 Small&lt;br/&gt;agent loop}
+  B --&gt;|page text, outline, search| C
+  C --&gt;|run_python| D[Sandboxed Python]
+  C --&gt;|write_cells| E[Workbook]
+  E --&gt;|check of each cell| C
+  C --&gt;|submit_claims| F[Claims]
+  E --&gt; G[Deterministic checks&lt;br/&gt;against the pdf.js text]
+  B --&gt; G
+  F --&gt; G
+  G --&gt; H[(SQLite)]
+  G --&gt; I[Run page and model.xlsx]
+</code></pre></div>
+
+<p>The loop runs for up to 30 model calls, or 45 for documents over 20 pages. Every page the model opens stays in the conversation, and Token Factory's prompt caching serves most of that repeated input at the cached rate.</p>
+<p>Run data lives in one SQLite file, <code>data/footnote.db</code>, through Node's built-in <code>node:sqlite</code>. Each run is stored as a JSON document, and its cells, claims, model calls and edits are copied into their own tables in the same transaction, so the start page can search them and total the spend. PDFs, page images and the <code>.xlsx</code> stay on disk in <code>data/runs/&lt;id&gt;/</code>.</p>
+<h2 id="setup">Setup</h2>
+<p>Requirements: Node.js 22.13 or newer (it includes SQLite, so there is nothing else to install for storage), pnpm, Python 3 for <code>run_python</code>, and a <a href="https://tokenfactory.nebius.com">Nebius Token Factory</a> API key.</p>
+<div class="codehilite"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>apps/footnote
+pnpm<span class="w"> </span>install
+cp<span class="w"> </span>env.example<span class="w"> </span>.env.local<span class="w">    </span><span class="c1"># add NEBIUS_API_KEY</span>
+pnpm<span class="w"> </span>dev<span class="w">                     </span><span class="c1"># http://localhost:3000</span>
+</code></pre></div>
+
+<p>To try it without a key, <code>INKLING_PROVIDER=replay pnpm dev</code> replays the recorded run of the bundled EIA report through the real tools and checks.</p>
+<p>Each live run makes paid Inkling 2 Small calls on your Token Factory project. The runs in <a href="#a-real-run">A real run</a> cost $0.04 to $0.22 each; replay mode makes no calls.</p>
+<p><code>run_python</code> runs model-written code, so it only runs inside a sandbox. On macOS that is <code>sandbox-exec</code>: no network, writes only to its temp folder, and no reading files in your home folder apart from Python's own install, so a PDF with hidden instructions can't make it read <code>.env</code> or <code>~/.ssh</code>. On Linux and Windows the app has no comparable sandbox, so the tool is off and the start page says so. To turn it on there, run Footnote in a container and set <code>FOOTNOTE_PYTHON=unsandboxed</code>.</p>
+<h2 id="exact-model-and-configuration">Exact model and configuration</h2>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Model</td>
+<td><code>thinkingmachines/Inkling-2-Small</code> (<a href="https://tokenfactory.nebius.com/?modals=endpoint-details&amp;model-id=thinkingmachines/Inkling-2-Small">model page</a>)</td>
+</tr>
+<tr>
+<td>Endpoint</td>
+<td><code>https://api.tokenfactory.eu-west2.nebius.com/v1/</code>, through the OpenAI-compatible <code>openai</code> SDK, streamed with <code>stream_options.include_usage</code></td>
+</tr>
+<tr>
+<td>Reasoning and sampling</td>
+<td>Not set, so Token Factory's defaults apply</td>
+</tr>
+<tr>
+<td><code>max_tokens</code></td>
+<td>32,000 per call; a reply cut off at the limit is dropped and the model is asked to continue more briefly</td>
+</tr>
+<tr>
+<td>Tools</td>
+<td><code>list_pages</code>, <code>search_pages</code>, <code>view_page</code>, <code>run_python</code>, <code>write_cells</code>, <code>submit_claims</code></td>
+</tr>
+<tr>
+<td>Price</td>
+<td>$0.30 per 1M input tokens, $0.06 cached and $1.00 output (Token Factory list price, 13 November 2026), applied to each call's token counts</td>
+</tr>
+</tbody>
+</table>
+<h2 id="project-layout">Project layout</h2>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>What's in it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/nebius/token-factory-cookbook/blob/main/apps/footnote/src/lib/agent/" target="_blank" rel="noopener"><code>src/lib/agent/</code></a></td>
+<td>The system prompt, tool schemas and the agent loop</td>
+</tr>
+<tr>
+<td><a href="https://github.com/nebius/token-factory-cookbook/blob/main/apps/footnote/src/lib/model/client.ts" target="_blank" rel="noopener"><code>src/lib/model/client.ts</code></a></td>
+<td>The Token Factory client: streaming, usage, cost and replay</td>
+</tr>
+<tr>
+<td><a href="https://github.com/nebius/token-factory-cookbook/blob/main/apps/footnote/src/lib/pdf.ts" target="_blank" rel="noopener"><code>src/lib/pdf.ts</code></a>, <a href="https://github.com/nebius/token-factory-cookbook/blob/main/apps/footnote/src/lib/outline.ts" target="_blank" rel="noopener"><code>src/lib/outline.ts</code></a>, <a href="https://github.com/nebius/token-factory-cookbook/blob/main/apps/footnote/src/lib/transcribe.ts" target="_blank" rel="noopener"><code>src/lib/transcribe.ts</code></a></td>
+<td>Text with positions, page images, the outline and search, and reading scanned pages</td>
+</tr>
+<tr>
+<td><a href="https://github.com/nebius/token-factory-cookbook/blob/main/apps/footnote/src/lib/book.ts" target="_blank" rel="noopener"><code>src/lib/book.ts</code></a>, <a href="https://github.com/nebius/token-factory-cookbook/blob/main/apps/footnote/src/lib/formula.ts" target="_blank" rel="noopener"><code>src/lib/formula.ts</code></a>, <a href="https://github.com/nebius/token-factory-cookbook/blob/main/apps/footnote/src/lib/numbers.ts" target="_blank" rel="noopener"><code>src/lib/numbers.ts</code></a></td>
+<td>The workbook, the formula evaluator and every deterministic check</td>
+</tr>
+<tr>
+<td><a href="https://github.com/nebius/token-factory-cookbook/blob/main/apps/footnote/src/lib/edits.ts" target="_blank" rel="noopener"><code>src/lib/edits.ts</code></a>, <a href="https://github.com/nebius/token-factory-cookbook/blob/main/apps/footnote/src/lib/xlsx.ts" target="_blank" rel="noopener"><code>src/lib/xlsx.ts</code></a>, <a href="https://github.com/nebius/token-factory-cookbook/blob/main/apps/footnote/src/lib/python.ts" target="_blank" rel="noopener"><code>src/lib/python.ts</code></a></td>
+<td>Your edits, the <code>.xlsx</code> output and the Python sandbox</td>
+</tr>
+<tr>
+<td><a href="https://github.com/nebius/token-factory-cookbook/blob/main/apps/footnote/src/lib/db.ts" target="_blank" rel="noopener"><code>src/lib/db.ts</code></a></td>
+<td>The SQLite store: schema, migrations, search and spend totals</td>
+</tr>
+<tr>
+<td><a href="https://github.com/nebius/token-factory-cookbook/blob/main/apps/footnote/fixtures/filings/" target="_blank" rel="noopener"><code>fixtures/filings/</code></a></td>
+<td>A 5-page excerpt of a public EIA report, with its source in <code>ATTRIBUTION.md</code></td>
+</tr>
+<tr>
+<td><a href="https://github.com/nebius/token-factory-cookbook/blob/main/apps/footnote/fixtures/replays/" target="_blank" rel="noopener"><code>fixtures/replays/</code></a></td>
+<td>The recorded model replies of the EIA run, for replay mode</td>
+</tr>
+</tbody>
+</table>
+<h2 id="a-real-run">A real run</h2>
+<p>Four runs on 13 November 2026 on public U.S. government reports, with Python on: the <a href="https://www.eia.gov/outlooks/steo/archives/nov26.pdf">EIA Short-Term Energy Outlook</a> (pages 2 to 6, bundled as the example), the <a href="https://www.federalreserve.gov/monetarypolicy/files/20260710_mprfullreport.pdf">Federal Reserve Monetary Policy Report</a> (the 18-page Summary of Economic Projections) and the <a href="https://www.federalreserve.gov/monetarypolicy/files/fomcprojtabl20260318.pdf">March 2026 projections</a>, and a <a href="https://fraser.stlouisfed.org/files/docs/releases/bls/bls_employnews_197511.pdf">scanned 1975 BLS release</a> from FRASER. Times, tokens and costs are from the app's run log, which multiplies the token counts Token Factory returns by the list price.</p>
+<table>
+<thead>
+<tr>
+<th>Document</th>
+<th>Steps</th>
+<th>Numbers found on their cited page</th>
+<th>Formulas recomputed</th>
+<th>Claims</th>
+<th>Time</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EIA Short-Term Energy Outlook, Nov 2026 (5 pages)</td>
+<td>18</td>
+<td>110 of 114, the other 4 marked as chart readings</td>
+<td>36 of 36</td>
+<td>8 supported, 4 not checkable</td>
+<td>2 min 45 s</td>
+<td>$0.068</td>
+</tr>
+<tr>
+<td>Fed economic projections, Jun 2026 (18 pages)</td>
+<td>16</td>
+<td>62 of 62</td>
+<td>51 of 51</td>
+<td>9 supported, 2 not checkable</td>
+<td>3 min 27 s</td>
+<td>$0.059</td>
+</tr>
+<tr>
+<td>BLS Employment Situation, Nov 1975 (18 scanned pages)</td>
+<td>9, after reading 18 scans</td>
+<td>64 of 64, in the model's reading of the scans</td>
+<td>65 of 65</td>
+<td>10 supported, 2 not checkable</td>
+<td>4 min 31 s</td>
+<td>$0.224</td>
+</tr>
+<tr>
+<td>Fed projections, Mar vs Jun 2026 (17 + 18 pages)</td>
+<td>12</td>
+<td>57 of 57, each in the document it cites</td>
+<td>57 of 57</td>
+<td>8 supported, 1 not checkable</td>
+<td>1 min 6 s</td>
+<td>$0.038</td>
+</tr>
+</tbody>
+</table>
+<p>All four ended with no problems or warnings from the checks. Together they made 73 model calls for <strong>$0.39</strong>; prompt caching covered 88% of the 1.37M input tokens.</p>
+<ul>
+<li><strong>It searched instead of reading everything.</strong> In the 18-page Fed report it opened 6 pages and used <code>search_pages</code> to look for the text's account of the revisions.</li>
+<li><strong>It used Python for the arithmetic.</strong> In the EIA run one call recomputed every row of the forecast-changes table; the results match the printed percentages to within 0.14 points.</li>
+<li><strong>It read the scans accurately.</strong> On image-only copies of the two born-digital excerpts, its reading recovered 1,546 of 1,562 printed numbers (99%) and misread none; the misses were mostly footnote marks. Reading the 18 scanned BLS pages was $0.17 of that run's $0.22.</li>
+</ul>
+<h2 id="validate">Validate</h2>
+<p>These checks make no API calls:</p>
+<div class="codehilite"><pre><span></span><code>pnpm<span class="w"> </span><span class="nb">test</span><span class="w">        </span><span class="c1"># formulas, number and quote matching, checks, outline and search, scans, edits, xlsx, the database, and the EIA run replayed end to end</span>
+pnpm<span class="w"> </span>typecheck
+pnpm<span class="w"> </span>build
+</code></pre></div>
+
+<h2 id="limitations">Limitations</h2>
+<ul>
+<li><strong>Verdicts are the model's.</strong> Footnote proves each number is on its cited page and each formula computes, but not that a number came from the right row, and it does not re-run the claim checks.</li>
+<li><strong>Scanned pages.</strong> Their numbers are checked against the model's own reading of the page, and highlights on dense scanned tables can be a few rows off.</li>
+<li><strong>Scope.</strong> A local app with no accounts, tested on documents of 5 to 18 pages (the limit is 120 pages). Storage is one SQLite file for a single server process; for several instances or serverless hosting, swap <code>src/lib/db.ts</code> for Postgres and the run folders for object storage. Don't expose it publicly with your own API key.</li>
+<li><strong>Cleanup.</strong> Everything Footnote stores is in <code>data/</code> (the SQLite file and one folder per run); delete it to start over. The app creates no cloud resources. Remove your key from <code>.env.local</code> when you are done.</li>
+</ul>
+<h2 id="credits">Credits</h2>
+<p>Built by <a href="https://github.com/Astrodevil">Amitesh Anand</a>. The bundled example is an excerpt of a public U.S. government report from the Energy Information Administration; see <a href="https://github.com/nebius/token-factory-cookbook/blob/main/apps/footnote/fixtures/filings/ATTRIBUTION.md" target="_blank" rel="noopener"><code>fixtures/filings/ATTRIBUTION.md</code></a>.</p>
+<h2 id="license">License</h2>
+<p>MIT, under this cookbook's <a href="https://github.com/nebius/token-factory-cookbook/blob/main/apps/footnote/LICENSE" target="_blank" rel="noopener">LICENSE</a>.</p>
+  </article>
+</div>
+<footer><div class="container"><div class="footer-bottom">
+  <span>Recipes © Nebius · <a href="https://github.com/nebius/token-factory-cookbook" target="_blank" rel="noopener">nebius/token-factory-cookbook</a> (MIT). Rendered for an ecosystem demo.</span>
+  <span><a href="../../../../index.html">Ecosystem &amp; Partners</a></span>
+</div></div></footer>
+<script src="../../../../assets/js/main.js"></script>
+<script src="../../../../assets/nav-logo.js"></script>
+</body>
+</html>

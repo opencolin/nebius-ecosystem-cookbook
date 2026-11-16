@@ -91,8 +91,8 @@ pytest
 </tr>
 <tr>
 <td><code>NEBIUS_MODEL</code></td>
-<td>No</td>
-<td>Token Factory model supporting tool calling; default <code>moonshotai/Kimi-K2.5</code>.</td>
+<td>Yes</td>
+<td>Current tool-capable model ID from your Token Factory project.</td>
 </tr>
 <tr>
 <td><code>NEBIUS_BASE_URL</code></td>
@@ -131,7 +131,7 @@ pytest
 <ol>
 <li>Push this repository to GitHub, then create a Railway project from that repository. The included <code>Dockerfile</code> and <code>railway.toml</code> are detected automatically.</li>
 <li>In the service's <strong>Variables</strong> tab, add <code>GITHUB_WEBHOOK_SECRET</code>, <code>NEBIUS_API_KEY</code>, <code>GITHUB_APP_ID</code>, and <code>GITHUB_APP_PRIVATE_KEY</code>. Paste the full PEM private key, including its <code>BEGIN</code> and <code>END</code> lines. As an alternative, set <code>GITHUB_TOKEN</code> and leave both App variables empty.</li>
-<li>Optionally set <code>NEBIUS_MODEL</code> to a tool-calling model enabled in the Token Factory project. Nebius exposes the configured model through its OpenAI-compatible <code>/v1/</code> API.</li>
+<li>Set <code>NEBIUS_MODEL</code> to a tool-calling model enabled in the Token Factory project. Nebius exposes the configured model through its OpenAI-compatible <code>/v1/</code> API.</li>
 <li>Deploy the service. In Railway <strong>Settings → Networking</strong>, generate a public domain and open <code>https://YOUR-DOMAIN/health</code>; it should return <code>{"status":"ok"}</code>.</li>
 <li>In GitHub <strong>Settings → Developer settings → GitHub Apps</strong>, create a GitHub App. Set its webhook URL to <code>https://YOUR-DOMAIN/webhooks/github</code>, use the same webhook secret, assign the permissions/events above, create the App, and generate a private key.</li>
 <li>Install the App on the target repository or organization. Open or update a non-draft PR. Railway logs will show the review result and GitHub will receive one inline review.</li>

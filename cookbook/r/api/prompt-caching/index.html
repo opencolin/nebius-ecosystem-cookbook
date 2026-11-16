@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Measure prompt caching on Token Factory · Nebius Token Factory Cookbook</title>
+<link rel="stylesheet" href="../../../../assets/css/main.css" />
+<link rel="stylesheet" href="../../../../assets/cookbook.css" />
+</head>
+<body>
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="../../../../index.html" aria-label="Nebius — home"><span class="brand-logo" id="nav-logo"></span></a>
+    <div class="nav-links" id="nav-menu">
+      <a href="../../../../index.html">Ecosystem</a>
+      <a href="../../../../cookbook/index.html">Cookbook</a>
+      <a href="../../../../blueprints/index.html">Agent Blueprints</a>
+      <a href="../../../../devsite/index.html">Builder devsite</a>
+    </div>
+    <div class="nav-actions">
+      <a class="nav-cta" href="https://github.com/nebius/token-factory-cookbook" target="_blank" rel="noopener">Cookbook repo ↗</a>
+      <button class="nav-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="nav-menu"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</nav>
+<div class="cb-recipe container">
+  <div class="cb-crumb"><a href="../../../../cookbook/index.html">← Cookbook</a><a class="btn secondary" href="https://github.com/nebius/token-factory-cookbook/tree/main/api/prompt-caching" target="_blank" rel="noopener">View source on GitHub ↗</a></div>
+  
+  <article class="cb-content">
+<p><a href="https://github.com/nebius/token-factory-cookbook/blob/main/api/prompt-caching/README.md" target="_blank" rel="noopener">Cookbook</a> / <a href="https://github.com/nebius/token-factory-cookbook/blob/main/api/prompt-caching/README.md" target="_blank" rel="noopener">APIs</a> / Prompt caching</p>
+<h1 id="measure-prompt-caching-on-token-factory">Measure prompt caching on Token Factory</h1>
+<p>Token Factory caches the prefix of recent prompts and bills tokens served from that cache at a
+per-model cached input price. Nothing is configured: the engine matches the start of your prompt
+against recently processed prompts. This script proves it with numbers. For every model in
+<code>NEBIUS_MODEL</code>, three by default, it sends one warm-up call and then several questions that share a
+35k-token prefix, prints <code>cached_tokens</code>, latency and list-price cost per call, and shows what a
+timestamp in the system prompt does to the cache. Then it lines the models up in a comparison block
+and prints the cached input discount of every model in the public catalog. The full walkthrough is on
+<a href="https://dev.nebius.com/cookbook/prompt-caching-token-factory">dev.nebius.com</a>.</p>
+<h2 id="run-it">Run it</h2>
+<p>Python 3.10 or newer is required.</p>
+<div class="codehilite"><pre><span></span><code>python3<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>.venv/bin/pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
+<span class="nb">export</span><span class="w"> </span><span class="nv">NEBIUS_API_KEY</span><span class="o">=</span><span class="s2">"your-key"</span>
+.venv/bin/python<span class="w"> </span>measure.py
+</code></pre></div>
+
+<p>Or put <code>NEBIUS_API_KEY=your-key</code> in a <code>.env</code> file (git-ignored) and load it with <code>set -a; . .env; set +a</code>.</p>
+<p>With uv instead: <code>uv venv --python 3.12 .venv &amp;&amp; uv pip install -r requirements.txt</code>.</p>
+<p>Environment variables:</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Default</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEBIUS_API_KEY</code></td>
+<td>required</td>
+<td>Token Factory API key</td>
+</tr>
+<tr>
+<td><code>NEBIUS_BASE_URL</code></td>
+<td><code>https://api.tokenfactory.nebius.com/v1</code></td>
+<td>API base URL</td>
+</tr>
+<tr>
+<td><code>NEBIUS_MODEL</code></td>
+<td><code>moonshotai/Kimi-K3.1-Pro,zai-org/GLM-5.3-Flash,deepseek-ai/DeepSeek-V4.1-Flash-1017</code></td>
+<td>Models to measure, comma separated</td>
+</tr>
+<tr>
+<td><code>CACHE_PARAGRAPHS</code></td>
+<td><code>400</code></td>
+<td>Size of the generated document (about 35k tokens, the exact count depends on the model's tokenizer)</td>
+</tr>
+<tr>
+<td><code>CACHE_QUESTIONS</code></td>
+<td><code>6</code></td>
+<td>Questions asked after the warm-up call</td>
+</tr>
+<tr>
+<td><code>CACHE_SALT</code></td>
+<td>unset</td>
+<td>Any text; it goes in front of the system prompt, so a new value forces a cold start on every model</td>
+</tr>
+<tr>
+<td><code>CATALOG_URL</code></td>
+<td><code>https://tokenfactory.nebius.com/api/public/models_info</code></td>
+<td>Where prices are read from</td>
+</tr>
+<tr>
+<td><code>NEBIUS_INPUT_PRICE</code>, <code>NEBIUS_CACHED_PRICE</code>, <code>NEBIUS_OUTPUT_PRICE</code></td>
+<td>unset</td>
+<td>USD per 1M; set all three to skip the catalog</td>
+</tr>
+</tbody>
+</table>
+<p>Measured on November 5, 2026 with the default settings:</p>
+<div class="codehilite"><pre><span></span><code>model: moonshotai/Kimi-K3.1-Pro  prices: in=$2 cached=$0.2 out=$10 per 1M (catalog, 2026-11-05)
+call 0  prompt=34512  cached=0      miss   5.1s  $0.069424  (warm-up)
+call 1  prompt=34512  cached=33408  hit    2.3s  $0.009290
+call 2  prompt=34512  cached=33408  hit    1.8s  $0.009290
+call 3  prompt=34512  cached=33408  hit    1.6s  $0.009290
+call 4  prompt=34512  cached=33408  hit    1.5s  $0.009290
+call 5  prompt=34512  cached=33408  hit    1.5s  $0.009290
+call 6  prompt=34512  cached=33408  hit    4.2s  $0.009290
+summary: 7 calls, 6 hits, 200448 cached tokens, $0.1252 total vs $0.4860 uncached, 74% saved
+anti-pattern: timestamp in system prompt -&gt; prompt=34529 cached=0 miss 3.3s
+
+model: zai-org/GLM-5.3-Flash  prices: in=$0.15 cached=$0.03 out=$0.5 per 1M (catalog, 2026-11-05)
+call 0  prompt=35029  cached=35008  hit    1.3s  $0.001073  (warm-up)
+call 1  prompt=35029  cached=35008  hit    1.3s  $0.001073
+call 2  prompt=35029  cached=35008  hit    1.3s  $0.001073
+call 3  prompt=35029  cached=35008  hit    1.4s  $0.001073
+call 4  prompt=35029  cached=35008  hit    1.0s  $0.001073
+call 5  prompt=35030  cached=35008  hit    7.3s  $0.001074
+call 6  prompt=35029  cached=35008  hit    1.4s  $0.001073
+summary: 7 calls, 7 hits, 245056 cached tokens, $0.0075 total vs $0.0369 uncached, 80% saved
+anti-pattern: timestamp in system prompt -&gt; prompt=35046 cached=0 miss 2.4s
+
+model: deepseek-ai/DeepSeek-V4.1-Flash-1017  prices: in=$0.3 cached=$0.006 out=$1.2 per 1M (catalog, 2026-11-05)
+call 0  prompt=35647  cached=35584  hit    1.6s  $0.000280  (warm-up)
+call 1  prompt=35647  cached=35584  hit    0.9s  $0.000280
+call 2  prompt=35647  cached=35584  hit    1.2s  $0.000280
+call 3  prompt=35647  cached=35584  hit    0.9s  $0.000280
+call 4  prompt=35647  cached=35584  hit    2.4s  $0.000280
+call 5  prompt=35647  cached=35584  hit    0.9s  $0.000280
+call 6  prompt=35647  cached=35584  hit    1.9s  $0.000280
+summary: 7 calls, 7 hits, 249088 cached tokens, $0.0020 total vs $0.0752 uncached, 97% saved
+anti-pattern: timestamp in system prompt -&gt; prompt=35664 cached=0 miss 1.4s
+
+compare: hits, cached tokens and cost per model
+  moonshotai/Kimi-K3.1-Pro                 6/7 hits  cached=200448  $0.1252 vs $0.4860   74% saved
+  zai-org/GLM-5.3-Flash                    7/7 hits  cached=245056  $0.0075 vs $0.0369   80% saved
+  deepseek-ai/DeepSeek-V4.1-Flash-1017     7/7 hits  cached=249088  $0.0020 vs $0.0752   97% saved
+
+catalog: cached input discounts (USD per 1M, read live)
+  deepseek-ai/DeepSeek-V4.1-Flash-1017     in=0.3    cached=0.006    98%
+  deepseek-ai/DeepSeek-V4-Pro-0813         in=1.32   cached=0.04     97%
+  deepseek-ai/DeepSeek-V4.1-Flash          in=0.3    cached=0.01     97%
+  deepseek-ai/DeepSeek-V4-Flash-0731       in=0.14   cached=0.01     93%
+  MiniMaxAI/MiniMax-M3.1-Flash             in=0.15   cached=0.015    90%
+  moonshotai/Kimi-K3                       in=3      cached=0.3      90%
+  moonshotai/Kimi-K3.1-Pro                 in=2      cached=0.2      90%
+  zai-org/GLM-5.2                          in=1.4    cached=0.14     90%
+  meta-models/muse-spark-open              in=1.25   cached=0.15     88%
+  nvidia/Nemotron-3-Ultra-550b-a55b        in=1      cached=0.12     88%
+  ... 16 more rows; the script prints all 26 models.
+</code></pre></div>
+
+<p>Costs are list prices from the catalog on the run date and will change. The full three-model run cost
+about $0.22 at list price on November 5, 2026, nearly all of it Kimi K3.1 Pro: $0.1252 for its seven
+measured calls plus about $0.069 for its anti-pattern miss.</p>
+<h2 id="read-the-numbers">Read the numbers</h2>
+<ul>
+<li><code>cached</code> is <code>usage.prompt_tokens_details.cached_tokens</code>. On November 5, 2026 <code>cached</code> was always a
+  multiple of 64 on all three models, so the last partial block, including the changing question,
+  stayed uncached.</li>
+<li>Kimi K3.1 Pro shows the cold pattern. Its warm-up missed, took 5.1 s and cost $0.069424. The six
+  calls after it hit with 33,408 of 34,512 prompt tokens cached and cost $0.009290 each.</li>
+<li>GLM-5.3-Flash and DeepSeek V4.1 Flash 1017 hit on the warm-up too, 7 of 7. The same 400-paragraph
+  document had been sent to both models in earlier runs that day, and the prefix was still cached.
+  The warm-up misses unless the same prefix was sent recently.</li>
+<li>The <code>compare:</code> block puts the three summaries side by side. In this run Kimi saved 74%, GLM 80% and
+  DeepSeek 97% against the same calls without the cache. The percentages follow each model's cached
+  price and how many calls hit.</li>
+<li>A longer document still reuses the shorter cached prefix. A run with <code>CACHE_PARAGRAPHS=401</code> on
+  November 5, 2026 sent a document no earlier run had sent. Every warm-up still hit, with the
+  400-paragraph cached counts, because the first 400 paragraphs are a prefix of the longer document:</li>
+</ul>
+<p><code>call 0  prompt=34598  cached=33408  hit    2.1s  $0.009462  (warm-up)
+  call 0  prompt=35115  cached=35008  hit    1.0s  $0.001086  (warm-up)
+  call 0  prompt=35736  cached=35584  hit    1.0s  $0.000307  (warm-up)</code></p>
+<p>Those are Kimi, GLM and DeepSeek in that order. Later calls cached the longer prefix: 34,560 on
+  Kimi, 35,072 on GLM and 35,712 on DeepSeek.
+- <code>cached=0</code> on a repeat is a valid answer. The cache is best effort, the docs say the Serverless cache
+  is shared per model, and an idle prefix can be evicted at any time.
+- Each anti-pattern line shows a timestamp placed before the document dropping the cached count to
+  zero, because the prefix no longer matches byte for byte.</p>
+<h2 id="tests">Tests</h2>
+<div class="codehilite"><pre><span></span><code>.venv/bin/python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>-q<span class="w"> </span>-p<span class="w"> </span>no:cacheprovider
+</code></pre></div>
+
+<p>Fifteen tests run against a fake client and a fixture catalog. None of them call the network.</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<ul>
+<li><code>error: NEBIUS_API_KEY is not set</code>, exit code 2: export the key or load your <code>.env</code> file into the shell you run from.</li>
+<li><code>error: AuthenticationError: ...</code>, exit code 1: the API returned 401. The key is wrong or revoked. Check <code>NEBIUS_API_KEY</code>.</li>
+<li><code>error: RateLimitError: ...</code>, exit code 1: the API returned 429. Wait and rerun. The cached prefix may have been
+  evicted by the time you retry, so the first call may miss again.</li>
+<li><code>error: CACHE_QUESTIONS must be at least 1</code> or <code>error: CACHE_PARAGRAPHS and CACHE_QUESTIONS must be integers</code>,
+  exit code 2: fix the variable the line names.</li>
+<li>Every call shows <code>cached=0</code>: the prefix was evicted, another replica served the call, or something changed the
+  prefix between calls. Rerun once before you debug. On November 5, 2026 a 300-token prefix hit once in four
+  calls, while the 35k-token prefix hit six times out of six after the warm-up.</li>
+<li><code>warning: could not read ...</code> followed by <code>error: no catalog price for &lt;model&gt;</code>, exit code 2: the public catalog
+  was unreachable. Set <code>NEBIUS_INPUT_PRICE</code>, <code>NEBIUS_CACHED_PRICE</code> and <code>NEBIUS_OUTPUT_PRICE</code>. With those set, the
+  run completes and ends with <code>catalog: skipped (catalog unavailable)</code>.</li>
+<li><code>error: no catalog price for &lt;model&gt;</code> with no warning before it, exit code 2: <code>NEBIUS_MODEL</code> names a model
+  that the catalog does not list with a cached price. With several models, any one missing model stops
+  the run before the first call, and the line names it. Fix the name or set the three price variables,
+  which then apply to every listed model.</li>
+<li>
+<p>Usage is missing when you stream in your own code: pass <code>stream_options={"include_usage": True}</code>.</p>
+</li>
+<li>
+<p>A warm-up that hits: the prefix was still cached from an earlier run, and a longer document
+  still shares the first 400 paragraphs. Set <code>CACHE_SALT</code> to a new value to start cold.</p>
+</li>
+</ul>
+<h2 id="clean-up">Clean up</h2>
+<div class="codehilite"><pre><span></span><code>rm<span class="w"> </span>-rf<span class="w"> </span>.venv
+rm<span class="w"> </span>-f<span class="w"> </span>.env
+</code></pre></div>
+  </article>
+</div>
+<footer><div class="container"><div class="footer-bottom">
+  <span>Recipes © Nebius · <a href="https://github.com/nebius/token-factory-cookbook" target="_blank" rel="noopener">nebius/token-factory-cookbook</a> (MIT). Rendered for an ecosystem demo.</span>
+  <span><a href="../../../../index.html">Ecosystem &amp; Partners</a></span>
+</div></div></footer>
+<script src="../../../../assets/js/main.js"></script>
+<script src="../../../../assets/nav-logo.js"></script>
+</body>
+</html>
