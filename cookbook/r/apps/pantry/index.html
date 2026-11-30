@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Pantry · Nebius Token Factory Cookbook</title>
+<link rel="stylesheet" href="../../../../assets/css/main.css" />
+<link rel="stylesheet" href="../../../../assets/cookbook.css" />
+</head>
+<body>
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="../../../../index.html" aria-label="Nebius — home"><span class="brand-logo" id="nav-logo"></span></a>
+    <div class="nav-links" id="nav-menu">
+      <a href="../../../../index.html">Ecosystem</a>
+      <a href="../../../../cookbook/index.html">Cookbook</a>
+      <a href="../../../../blueprints/index.html">Agent Blueprints</a>
+      <a href="../../../../devsite/index.html">Builder devsite</a>
+    </div>
+    <div class="nav-actions">
+      <a class="nav-cta" href="https://github.com/nebius/token-factory-cookbook" target="_blank" rel="noopener">Cookbook repo ↗</a>
+      <button class="nav-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="nav-menu"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</nav>
+<div class="cb-recipe container">
+  <div class="cb-crumb"><a href="../../../../cookbook/index.html">← Cookbook</a><a class="btn secondary" href="https://github.com/nebius/token-factory-cookbook/tree/main/apps/pantry" target="_blank" rel="noopener">View source on GitHub ↗</a></div>
+  
+  <article class="cb-content">
+<p><a href="https://github.com/nebius/token-factory-cookbook/blob/main/apps/pantry/README.md" target="_blank" rel="noopener">Cookbook</a> / <a href="https://github.com/nebius/token-factory-cookbook/blob/main/apps/pantry/README.md" target="_blank" rel="noopener">Applications and demos</a> / Pantry</p>
+<h1 id="pantry">Pantry</h1>
+<p>Pantry is a grocery agent for people who share a home. Everyone says what they need in plain words, by chat or voice, from the web app or from their own AI agent over MCP. Kimi K3.1 Pro on Nebius Token Factory runs the conversation and turns each message into a structured request. The agent then compares complete baskets across stores, splits the cost to the cent, and pays only after every person approves their own share. Every step is recorded in an audit trail.</p>
+<p>Pantry won second place overall at the Personal Agents Hackathon (San Francisco, November 2026).</p>
+<p><img alt="Pantry basket: store comparison, shares and approvals" src="docs/screenshots/6-basket.png" /></p>
+<h2 id="what-you-will-build">What you will build</h2>
+<p>A household context layer that several people's agents share:</p>
+<ol>
+<li><strong>Who needs what.</strong> Each request keeps its author and whether it is shared or personal.</li>
+<li><strong>Each person's rules.</strong> Profile chips (allergies, diets, "always get me" items) become hard rules. A member can share the rule with the household while keeping the detail private.</li>
+<li><strong>What is true.</strong> Verified product facts decide hard requirements, not a store's listing.</li>
+</ol>
+<p>The household journey:</p>
+<ol>
+<li><strong>Make the household.</strong> The coordinator sets the name, schedule, delivery window and payment mode, then invites people by email. Each invite has a single-use join link, and joining issues that person a personal MCP token for their own agent.</li>
+<li><strong>Talk to Pantry.</strong> Kimi K3.1 Pro asks one question at a time, only when something is missing, and uses the member's profile instead of asking. For example: "Unsweetened oat milk, like always. Any brand?", then "When do you need it?" (asked once per run) and "Non-fat or whole milk?". Replies that used a profile rule carry a <em>From your preferences</em> tag.</li>
+<li><strong>Shared list</strong> with Everyone and Mine views.</li>
+<li><strong>Last call.</strong> The coordinator brings the cutoff forward and everyone is told no reply is needed. At the cutoff the agent shops without waiting for anyone who stayed silent.</li>
+<li><strong>Basket.</strong> The agent compares the same products at every store checked and picks the cheapest complete basket. It also reports whether splitting across stores would save money once fees are counted. Quantities, tax, fees and per-person shares are computed in deterministic code, and shares reconcile to the order total exactly. Each person approves their own share ("N of 4 approved"), and the agent can never approve for anyone.</li>
+<li><strong>Pay and order.</strong> Every payer's card is held first and charged only when every hold succeeds. A decline releases the other holds, a repeated request never double-charges, and refunds go to the original payers. Receipts are emailed and the household's Slack channel gets an update.</li>
+</ol>
+<p>Each member's own agent (Claude, ChatGPT, Codex) connects to the MCP server with a personal token. Tools include <code>talk_to_pantry</code>, <code>set_profile</code>, <code>get_group_context</code>, <code>add_request</code>, <code>update_request</code>, <code>set_preference</code>, <code>get_run_snapshot</code>, <code>save_plan</code> and <code>append_audit_event</code>. Approving and paying happen only in the web app.</p>
+<p>The repository also includes a family-occasions agent at <code>/</code>. It starts from calendar events, checks seller claims against verified facts, rejects listings with prompt injections, and buys within a spending mandate.</p>
+<h3 id="integrations">Integrations</h3>
+<p>Every integration is optional. Without its key, a clearly labelled local stand-in runs, so the app and tests work with no credentials.</p>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Role</th>
+<th>Code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nebius Token Factory</td>
+<td>Kimi K3.1 Pro for the conversation, request extraction and decisions</td>
+<td><code>app/gchat.py</code>, <code>app/grocery.py</code>, <code>app/models.py</code></td>
+</tr>
+<tr>
+<td>Senso</td>
+<td>Verified product facts; hard requirements are decided from <code>senso_search</code> evidence</td>
+<td><code>app/grocery.py</code>, <code>app/senso.py</code></td>
+</tr>
+<tr>
+<td>Cognee</td>
+<td>Per-member and household memory, recalled within each member's permissions</td>
+<td><code>app/memory.py</code></td>
+</tr>
+<tr>
+<td>Firedrill</td>
+<td>Synthetic Gmail (invites, receipts), Slack (last call, order updates), Stripe (payments) and Google Calendar, through MCP</td>
+<td><code>app/firedrill.py</code></td>
+</tr>
+<tr>
+<td>SingleStore</td>
+<td>System of record; falls back to a labelled SQLite store</td>
+<td><code>app/db.py</code></td>
+</tr>
+<tr>
+<td>Superlinked SIE</td>
+<td>Embedding scores for product match quality</td>
+<td><code>app/models.py</code></td>
+</tr>
+<tr>
+<td>Statsig, Amplitude</td>
+<td>Agent settings; funnel events with no personal data</td>
+<td><code>app/telemetry.py</code></td>
+</tr>
+<tr>
+<td>Persona</td>
+<td>Sandbox identity check behind a spending mandate</td>
+<td><code>app/persona.py</code></td>
+</tr>
+<tr>
+<td>Tokens&amp; Observe</td>
+<td>Metadata-only telemetry for model and tool calls</td>
+<td><code>app/tokens.py</code></td>
+</tr>
+<tr>
+<td>Guild AI</td>
+<td>Review session for each basket plan</td>
+<td><code>app/guild.py</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="requirements">Requirements</h2>
+<ul>
+<li>Python 3.11 or later and <a href="https://docs.astral.sh/uv/">uv</a></li>
+<li>A Nebius Token Factory API key for live model calls. Each chat turn and each decision is a paid chat completion.</li>
+<li>Optional keys for the services above. Firedrill, the Persona sandbox and Stripe test mode do not move real money.</li>
+<li>Voice input uses the browser's speech recognition (Chrome).</li>
+</ul>
+<h2 id="setup">Setup</h2>
+<p>From this directory:</p>
+<div class="codehilite"><pre><span></span><code>uv<span class="w"> </span>sync
+cp<span class="w"> </span>env.example<span class="w"> </span>.env
+chmod<span class="w"> </span><span class="m">600</span><span class="w"> </span>.env
+<span class="c1"># Fill in NEBIUS_API_KEY and any optional integrations you want to use.</span>
+</code></pre></div>
+
+<p><a href="https://github.com/nebius/token-factory-cookbook/blob/main/apps/pantry/env.example" target="_blank" rel="noopener"><code>env.example</code></a> lists every variable the app reads. Only <code>NEBIUS_API_KEY</code> is needed for live model calls; a line left commented out or blank uses the default.</p>
+<h2 id="run">Run</h2>
+<div class="codehilite"><pre><span></span><code>./run.sh
+</code></pre></div>
+
+<p><code>run.sh</code> starts the web app on port 8700 and the MCP server on port 8701. Both listen on <code>127.0.0.1</code> only, because the app has no sign-in. On first start it also writes a personal MCP token to <code>MEMBER_TOKENS</code> in <code>.env</code> for each member of the default household (Ann, Shivay, Yash and Shane) and for Dad, who belongs to the occasions agent.</p>
+<ol>
+<li>Reset to an empty household: <code>curl -X POST "localhost:8700/api/g/reset?fresh=1"</code>.</li>
+<li>Open <code>http://localhost:8700/group</code>. On <strong>Household</strong>, create the household and invite people. Open each join link to join as that person.</li>
+<li>On <strong>Profile</strong>, pick allergy and diet chips. On <strong>Home</strong>, tell Pantry what you need, for example "We need milk." The agent asks follow-up questions only when something is missing.</li>
+<li>On <strong>Last call</strong>, send a two-minute last call. At the cutoff the basket is built automatically.</li>
+<li>On <strong>Basket</strong>, each person approves their own share using the <strong>You are</strong> menu. Then click <strong>Authorize payments and place order</strong>.</li>
+</ol>
+<p>To connect a member's own agent, you need that member's token:</p>
+<ul>
+<li>Someone who joins by invite sees a personal agent link (<code>http://localhost:8701/mcp?token=...</code>) on the welcome card.</li>
+<li>Ann, the coordinator, never joins by invite. Her token is the <code>ann:</code> entry of <code>MEMBER_TOKENS</code> in <code>.env</code>, as are the tokens of the other default members.</li>
+</ul>
+<p>Then add the server to the agent, for example in Claude Code:</p>
+<div class="codehilite"><pre><span></span><code>claude<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>--transport<span class="w"> </span>http<span class="w"> </span>pantry-ann<span class="w"> </span><span class="s2">"http://localhost:8701/mcp"</span><span class="w"> </span>--header<span class="w"> </span><span class="s2">"Authorization: Bearer &lt;token&gt;"</span>
+</code></pre></div>
+
+<p>A hosted agent, such as a custom connector in Claude, can't reach <code>localhost</code>. For that, put the MCP port behind a tunnel, set <code>PANTRY_HOST=0.0.0.0</code> and set <code>PUBLIC_MCP_URL</code> to the tunnel's URL so the personal agent links point at it.</p>
+<p>To watch a scripted agent use the tools, run it as a member who has joined. Here it adds a dozen eggs for the house as Shivay:</p>
+<div class="codehilite"><pre><span></span><code><span class="nb">set</span><span class="w"> </span>-a<span class="p">;</span><span class="w"> </span>.<span class="w"> </span>./.env<span class="p">;</span><span class="w"> </span><span class="nb">set</span><span class="w"> </span>+a
+uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>scripts/member_agent.py<span class="w"> </span>http://localhost:8701<span class="w"> </span>shivay
+</code></pre></div>
+
+<p>To run the whole household script against a running server (live calls to every configured service):</p>
+<div class="codehilite"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>scripts/ann_script_live.py<span class="w"> </span>http://localhost:8700
+</code></pre></div>
+
+<h2 id="validate">Validate</h2>
+<p>Credential-free checks:</p>
+<div class="codehilite"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>-q<span class="w"> </span>tests
+</code></pre></div>
+
+<p>The 28 tests cover:
+- the conversation's follow-up questions;
+- household invites, single-use join links and personal agent links, including two people with the same name;
+- shared and personal allocation, with exact reconciliation in both payment modes;
+- the split-basket check, last-call cutoff, approval versioning and duplicate execution;
+- a declined card releasing other holds, and refunds;
+- private profiles and group isolation;
+- the occasions agent's safety rules: allergens, false shipping claims, counterfeit sellers, prompt injection and spending limits.</p>
+<p>Live verification on 2026-11-22 with <code>moonshotai/Kimi-K3.1-Pro</code>: <code>scripts/ann_script_live.py</code> ran the full household journey with SingleStore, Firedrill, Senso, Cognee, SIE, Statsig, Amplitude, Tokens&amp; and Guild configured. It covered:
+- three invites and joins;
+- every scripted conversation turn, with the expected follow-up questions;
+- the automatic shop at the cutoff;
+- the cheapest complete basket, with shares of $13.35, $7.61, $13.20 and $1.64 reconciling to $35.80;
+- four approvals, four captured payments, four emailed receipts and a Slack update;
+- a duplicate request with no second charge, and four refunds.</p>
+<p>The Persona identity step is part of the occasions agent and was not exercised in that run.</p>
+<h2 id="limitations-and-cleanup">Limitations and cleanup</h2>
+<ul>
+<li><strong>Prices are a snapshot.</strong> Store prices come from a dated search-result snapshot of five national products at Walmart, Target, Safeway and Whole Foods Market. They aren't live quotes. Listings that weren't found, prices that weren't seen and fees that weren't returned are labelled, never treated as zero.</li>
+<li><strong>No real checkout.</strong> No live retailer API was available, so orders are marked synthetic and never shown as purchased or delivered. There is no delivery tracking.</li>
+<li><strong>No sign-in.</strong> The web app uses a demo member switcher, so anyone who can reach port 8700 can act as any member, reset the run or start the payment flow. Both servers therefore listen on <code>127.0.0.1</code> by default. Set <code>PANTRY_HOST=0.0.0.0</code> only on a network you trust. MCP access uses a personal token per member.</li>
+<li><strong>Firedrill is temporary.</strong> Its URLs point to a local bridge tied to a temporary session.</li>
+<li><strong>Cleanup:</strong></li>
+<li>Stop the servers with <code>pkill -f "uvicorn app.server:app"</code> and <code>pkill -f "python -m app.mcp_server"</code>.</li>
+<li>Delete <code>data/</code> and <code>logs/</code> to remove local state.</li>
+<li>Documents the app loads into Senso and Cognee stay in those accounts until you delete them there.</li>
+</ul>
+<h2 id="source-and-license">Source and license</h2>
+<p>Built by Shivay Lamba and team for the Personal Agents Hackathon. Source: <a href="https://github.com/shivaylamba/occasions-agent">shivaylamba/occasions-agent</a> at revision <code>9bfaecb</code>.</p>
+<p>Cookbook changes:
+- Guild workspace and agent IDs moved to environment variables;
+- <code>pyproject.toml</code> and <code>uv.lock</code> added;
+- an environment template, <a href="https://github.com/nebius/token-factory-cookbook/blob/main/apps/pantry/env.example" target="_blank" rel="noopener"><code>env.example</code></a>;
+- both servers listen on <code>127.0.0.1</code> by default;
+- personal MCP tokens for the whole default household, and a personal agent link on every join;
+- an invite never replaces an existing member with the same name;
+- <code>scripts/member_agent.py</code>, a scripted MCP client for a household member.</p>
+<p>The upstream project already uses Kimi K3.1 Pro as its default model.</p>
+<p>MIT, under this cookbook's <a href="https://github.com/nebius/token-factory-cookbook/blob/main/apps/pantry/LICENSE" target="_blank" rel="noopener">LICENSE</a>.</p>
+  </article>
+</div>
+<footer><div class="container"><div class="footer-bottom">
+  <span>Recipes © Nebius · <a href="https://github.com/nebius/token-factory-cookbook" target="_blank" rel="noopener">nebius/token-factory-cookbook</a> (MIT). Rendered for an ecosystem demo.</span>
+  <span><a href="../../../../index.html">Ecosystem &amp; Partners</a></span>
+</div></div></footer>
+<script src="../../../../assets/js/main.js"></script>
+<script src="../../../../assets/nav-logo.js"></script>
+</body>
+</html>

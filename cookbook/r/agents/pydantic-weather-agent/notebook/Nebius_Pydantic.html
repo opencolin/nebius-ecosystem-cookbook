@@ -7832,7 +7832,7 @@ a.anchor-link {
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h1 id="Weather-Forecast-Agent-with-Pydantic-AI-&amp;-Nebius">Weather Forecast Agent with Pydantic AI &amp; Nebius<a class="anchor-link" href="#Weather-Forecast-Agent-with-Pydantic-AI-&amp;-Nebius">¶</a></h1><p><a href="https://colab.research.google.com/github/nebius/token-factory-cookbook/blob/main/agents/pydantic-weather-agent/notebook/Nebius_Pydantic.ipynb"><img alt="Open In Colab" src="https://colab.research.google.com/assets/colab-badge.svg"/></a></p>
-<p>This notebook demonstrates how to build a simple weather forecast agent using Pydantic AI and Nebius Token Factory. The agent fetches the current weather forecast for a specified city by searching DuckDuckGo with the meta-llama/Meta-Llama-3.1-70B-Instruct model.</p>
+<p>This notebook demonstrates how to build a simple weather forecast agent using Pydantic AI and Nebius Token Factory. The agent fetches the current weather forecast for a specified city by searching DuckDuckGo with a model served by Token Factory.</p>
 <p><a href="http://tokenfactory.nebius.com/">Nebius Token Factory</a> provides access to many state-of-the-art LLM models. Check out the full list of models here.</p>
 <p>Visit <a href="http://tokenfactory.nebius.com/">http://tokenfactory.nebius.com/</a> and sign up to get an API key.</p>
 </div>
@@ -7956,7 +7956,7 @@ a.anchor-link {
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-python"><pre><span></span><span class="c1"># Set up the model with the user-provided API key</span>
 <span class="n">model</span> <span class="o">=</span> <span class="n">OpenAIModel</span><span class="p">(</span>
-    <span class="n">model_name</span><span class="o">=</span><span class="s1">'meta-llama/Meta-Llama-3.1-70B-Instruct'</span><span class="p">,</span>
+    <span class="n">model_name</span><span class="o">=</span><span class="s1">'Qwen/Qwen3-30B-A3B-Instruct-2507'</span><span class="p">,</span>
     <span class="n">provider</span><span class="o">=</span><span class="n">OpenAIProvider</span><span class="p">(</span>
         <span class="n">base_url</span><span class="o">=</span><span class="s1">'https://api.tokenfactory.nebius.com/v1/'</span><span class="p">,</span>
         <span class="n">api_key</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s1">'NEBIUS_API_KEY'</span><span class="p">]</span>

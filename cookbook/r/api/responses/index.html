@@ -40,15 +40,21 @@ Serverless availability changes over time.</p>
 python<span class="w"> </span>api/responses/responses_stateless.py<span class="w"> </span><span class="s2">"Why are stateless APIs easy to retry?"</span>
 </code></pre></div>
 
-<p>Add <code>--stream</code> to print streaming text deltas.</p>
+<p>Add <code>--stream</code> to print streaming text deltas. A successful run requires a
+completed response; failed, incomplete, or interrupted responses exit with a
+nonzero status. Streaming can print partial text before an error, so check the
+exit status before treating that text as a complete answer.</p>
 <h2 id="scope-and-validation">Scope and validation</h2>
 <p>This example sets <code>store=False</code> and does not use <code>previous_response_id</code> or replay
-provider response items. Its offline tests verify request construction and text-delta
-handling; they do not establish the server's current support for conversation persistence.</p>
-<p>Install dependencies with <code>python -m pip install -r api/responses/requirements.txt</code>.
+provider response items. Its offline tests exercise the real SDK with mocked HTTP
+and streaming responses, including failed and truncated streams. They do not
+establish the server's current support for conversation persistence.</p>
+<p>Install dependencies with <code>python -m pip install -r api/responses/requirements.txt</code>
+(OpenAI Python SDK 1.66.3 or newer, below 3).
 Run offline tests with <code>python -m unittest discover -s api/responses -p "test_*.py"</code>.
-Both normal and streaming runs call a paid API; no authenticated inference was run
-for this refresh.</p>
+Both normal and streaming runs call a paid API. On November 12, 2026, both paths
+were verified against Token Factory with <code>Qwen/Qwen3-30B-A3B-Instruct-2507</code>.
+Model availability still depends on your project and can change.</p>
 <p>See the <a href="https://docs.tokenfactory.nebius.com/api-reference/inference/create-a-response">Responses API reference</a>.</p>
   </article>
 </div>

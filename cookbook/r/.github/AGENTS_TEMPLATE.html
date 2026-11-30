@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Agent instructions: recipe name · Nebius Token Factory Cookbook</title>
+<link rel="stylesheet" href="../../../assets/css/main.css" />
+<link rel="stylesheet" href="../../../assets/cookbook.css" />
+</head>
+<body>
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="../../../index.html" aria-label="Nebius — home"><span class="brand-logo" id="nav-logo"></span></a>
+    <div class="nav-links" id="nav-menu">
+      <a href="../../../index.html">Ecosystem</a>
+      <a href="../../../cookbook/index.html">Cookbook</a>
+      <a href="../../../blueprints/index.html">Agent Blueprints</a>
+      <a href="../../../devsite/index.html">Builder devsite</a>
+    </div>
+    <div class="nav-actions">
+      <a class="nav-cta" href="https://github.com/nebius/token-factory-cookbook" target="_blank" rel="noopener">Cookbook repo ↗</a>
+      <button class="nav-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="nav-menu"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</nav>
+<div class="cb-recipe container">
+  <div class="cb-crumb"><a href="../../../cookbook/index.html">← Cookbook</a><a class="btn secondary" href="https://github.com/nebius/token-factory-cookbook/blob/main/.github/AGENTS_TEMPLATE.md" target="_blank" rel="noopener">View source on GitHub ↗</a></div>
+  
+  <article class="cb-content">
+<h1 id="agent-instructions-recipe-name">Agent instructions: recipe name</h1>
+<!--
+Copy this file to AGENTS.md in the recipe folder and fill it in. It is read by
+a coding agent that a user has pointed at the folder with "set this up for me".
+
+- Write commands the agent can run as they are, from the recipe folder.
+- Mark every step that needs a person with **Ask the user**: adding a key,
+  choosing between options that cost money, paid runs, anything outside the
+  folder, sign-ins.
+- State only what you ran. Before you submit, copy the recipe to a scratch
+  folder and have a fresh agent follow this file alone; fix whatever made it
+  guess.
+- Show the output of a working run and say which parts vary, so the agent
+  does not compare numbers.
+- For a server, say how to tell it is up and that it must be stopped.
+- In a Next.js recipe, `next dev` appends its own block to AGENTS.md. Run it
+  once and commit the block, so a reader's working tree stays clean.
+- Link this file from the recipe README, for example:
+  "Setting this up with a coding agent? Point it at AGENTS.md."
+- Delete this comment.
+-->
+
+<p>For a coding agent asked to set this recipe up. <code>README.md</code> in this folder is
+the version for people.</p>
+<p><strong>Done means:</strong> one command and the output that proves the recipe works.</p>
+<h2 id="rules">Rules</h2>
+<ul>
+<li>Run every command from this folder.</li>
+<li>Never open, print or echo <code>.env</code>, and never ask for the API key in chat. The
+  user types the key into the file. To add a setting, append a line. Loading
+  the file into a command with <code>. ./.env</code> is fine.</li>
+<li>Rules specific to this recipe: where model IDs come from, and any file
+  outside this folder that the recipe changes.</li>
+<li>Steps marked <strong>Ask the user</strong> need an answer before you go on. Do everything
+  else without asking.</li>
+</ul>
+<h2 id="steps">Steps</h2>
+<ol>
+<li>
+<p>Check the tools the recipe needs and their minimum versions. If one is
+   missing, <strong>ask the user</strong> before installing it.</p>
+</li>
+<li>
+<p>Install the recipe's dependencies inside this folder.</p>
+</li>
+<li>
+<p>Create <code>.env</code> unless it exists.</p>
+</li>
+</ol>
+<p><code>bash
+   [ -f .env ] || cp env.example .env</code></p>
+<ol start="4">
+<li>
+<p><strong>Ask the user</strong> to open <code>.env</code>, add their Token Factory key after
+   <code>NEBIUS_API_KEY=</code>, save, and tell you when it is done. Keys are created at
+   <a href="https://tokenfactory.nebius.com">https://tokenfactory.nebius.com</a>.</p>
+</li>
+<li>
+<p>Run the checks that are free and need no key.</p>
+</li>
+<li>
+<p><strong>Ask the user</strong> whether you may make the paid requests, and say what they
+   cost. On a yes, run the recipe. On a no, skip to the hand-back and say the
+   paid run was not made.</p>
+</li>
+<li>
+<p>Compare the output with what a working run prints.</p>
+</li>
+</ol>
+<h2 id="if-it-fails">If it fails</h2>
+<table>
+<thead>
+<tr>
+<th>Output</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>An error the recipe is known to produce</td>
+<td>The fix, as a command where possible</td>
+</tr>
+</tbody>
+</table>
+<h2 id="hand-back-to-the-user">Hand back to the user</h2>
+<p>Tell them what was set up and what you ran, how to run it themselves, what
+only they can do, and how to remove everything.</p>
+  </article>
+</div>
+<footer><div class="container"><div class="footer-bottom">
+  <span>Recipes © Nebius · <a href="https://github.com/nebius/token-factory-cookbook" target="_blank" rel="noopener">nebius/token-factory-cookbook</a> (MIT). Rendered for an ecosystem demo.</span>
+  <span><a href="../../../index.html">Ecosystem &amp; Partners</a></span>
+</div></div></footer>
+<script src="../../../assets/js/main.js"></script>
+<script src="../../../assets/nav-logo.js"></script>
+</body>
+</html>
