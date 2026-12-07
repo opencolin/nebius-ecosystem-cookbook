@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fix a failing test suite with GLM-5.4 and get a typed report · Nebius Token Factory Cookbook</title>
+<link rel="stylesheet" href="../../../../assets/css/main.css" />
+<link rel="stylesheet" href="../../../../assets/cookbook.css" />
+</head>
+<body>
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="../../../../index.html" aria-label="Nebius — home"><span class="brand-logo" id="nav-logo"></span></a>
+    <div class="nav-links" id="nav-menu">
+      <a href="../../../../index.html">Ecosystem</a>
+      <a href="../../../../cookbook/index.html">Cookbook</a>
+      <a href="../../../../blueprints/index.html">Agent Blueprints</a>
+      <a href="../../../../devsite/index.html">Builder devsite</a>
+    </div>
+    <div class="nav-actions">
+      <a class="nav-cta" href="https://github.com/nebius/token-factory-cookbook" target="_blank" rel="noopener">Cookbook repo ↗</a>
+      <button class="nav-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="nav-menu"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</nav>
+<div class="cb-recipe container">
+  <div class="cb-crumb"><a href="../../../../cookbook/index.html">← Cookbook</a><a class="btn secondary" href="https://github.com/nebius/token-factory-cookbook/tree/main/models/glm-5.4-debug-agent" target="_blank" rel="noopener">View source on GitHub ↗</a></div>
+  
+  <article class="cb-content">
+<p><a href="https://github.com/nebius/token-factory-cookbook/blob/main/models/glm-5.4-debug-agent/README.md" target="_blank" rel="noopener">Cookbook</a> / <a href="https://github.com/nebius/token-factory-cookbook/blob/main/models/glm-5.4-debug-agent/README.md" target="_blank" rel="noopener">Model guides</a> / GLM-5.4 debugging agent</p>
+<h1 id="fix-a-failing-test-suite-with-glm-54-and-get-a-typed-report">Fix a failing test suite with GLM-5.4 and get a typed report</h1>
+<p>GLM-5.4 on Nebius Token Factory is positioned for multi-step software engineering: source code,
+test output and tool results in one context, with function calling and schema-constrained JSON.
+This example uses all of that at once. It hands the model a small Python project with four bugs
+and five failing tests, gives it four tools (<code>list_files</code>, <code>read_file</code>, <code>write_file</code>, <code>run_tests</code>),
+and loops until the tests pass. A last request returns the fix report as JSON that matches a schema.
+The script then runs the tests itself and prints the diff, the token usage and the cost.</p>
+<p>The full walkthrough, including the request settings that matter for GLM-5.4, is on
+<a href="https://dev.nebius.com/cookbook/glm-5-4-token-factory">dev.nebius.com</a>.</p>
+<p>Setting this up with a coding agent? Point it at <a href="https://github.com/nebius/token-factory-cookbook/blob/main/models/glm-5.4-debug-agent/AGENTS.md" target="_blank" rel="noopener">AGENTS.md</a>.</p>
+<h2 id="run-it">Run it</h2>
+<p>Python 3.10 or newer is required (<code>app.py</code> uses <code>str | None</code>).</p>
+<div class="codehilite"><pre><span></span><code>python3<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>.venv/bin/pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
+<span class="nb">export</span><span class="w"> </span><span class="nv">NEBIUS_API_KEY</span><span class="o">=</span><span class="s2">"your-key"</span>
+.venv/bin/python<span class="w"> </span>app.py
+</code></pre></div>
+
+<p>With uv instead: <code>uv venv --python 3.12 .venv &amp;&amp; uv pip install -r requirements.txt --python .venv/bin/python</code>.</p>
+<p>Environment variables:</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Default</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEBIUS_API_KEY</code></td>
+<td>required</td>
+<td>Token Factory API key</td>
+</tr>
+<tr>
+<td><code>NEBIUS_BASE_URL</code></td>
+<td><code>https://api.tokenfactory.nebius.com/v1</code></td>
+<td>API base URL</td>
+</tr>
+<tr>
+<td><code>NEBIUS_MODEL</code></td>
+<td><code>zai-org/GLM-5.4</code></td>
+<td>Model ID</td>
+</tr>
+<tr>
+<td><code>GLM_REASONING_EFFORT</code></td>
+<td>unset (model default)</td>
+<td><code>low</code>, <code>medium</code>, <code>high</code>, <code>max</code> or <code>none</code></td>
+</tr>
+<tr>
+<td><code>PROJECT_DIR</code></td>
+<td><code>sample/</code> next to the script</td>
+<td>Another project with a pytest suite to fix</td>
+</tr>
+</tbody>
+</table>
+<p>The agent works on a scratch copy in a temporary folder, so <code>sample/</code> stays broken and you can run
+it again. <code>run_tests</code> executes pytest on code the model wrote, on your machine. The tools cannot
+read or write outside the scratch copy and cannot edit test files, but the code under test runs
+with your user's permissions. Run it in a container if you point <code>PROJECT_DIR</code> at code you do not trust.</p>
+<h2 id="what-a-working-run-prints">What a working run prints</h2>
+<p>Measured on December 2, 2026 with <code>zai-org/GLM-5.4</code> at the default reasoning effort (diff and
+report shortened here):</p>
+<div class="codehilite"><pre><span></span><code>tool list_files
+tool read_file cart.py
+tool read_file pricing.py
+tool read_file test_cart.py
+tool run_tests -&gt; exit 1 (5 failed, 1 passed in 0.02s)
+tool write_file cart.py
+tool write_file pricing.py
+tool run_tests -&gt; exit 0 (6 passed in 0.01s)
+--- a/cart.py
++++ b/cart.py
+...
+tests: passed (6 passed in 0.01s)
+GLM response: All 6 tests pass. There were four distinct bugs:
+...
+{
+  "bugs": [ ...four entries, each with file, root_cause and fix... ],
+  "tests_passing": true,
+  "follow_up_risks": []
+}
+usage: requests=7 prompt=12995 cached=384 completion=1569 reasoning=546
+cost: $0.0247 at list price, wall 41 s
+</code></pre></div>
+
+<p>The order of tool calls, the wording and the token counts vary between runs. The checks are the
+<code>tests: passed (6 passed ...)</code> line, which comes from the script's own pytest run and not from the
+model, and an exit code of 0.</p>
+<p>The same run at other settings on the same day, one run each:</p>
+<table>
+<thead>
+<tr>
+<th><code>GLM_REASONING_EFFORT</code></th>
+<th style="text-align: right;">Requests</th>
+<th style="text-align: right;">Prompt tokens</th>
+<th style="text-align: right;">Completion tokens</th>
+<th style="text-align: right;">Reasoning tokens</th>
+<th style="text-align: right;">Cost</th>
+<th style="text-align: right;">Wall time</th>
+<th>Tests</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>unset</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">12,995</td>
+<td style="text-align: right;">1,569</td>
+<td style="text-align: right;">546</td>
+<td style="text-align: right;">$0.0247</td>
+<td style="text-align: right;">41 s</td>
+<td>6 passed</td>
+</tr>
+<tr>
+<td><code>low</code></td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">11,500</td>
+<td style="text-align: right;">848</td>
+<td style="text-align: right;">28</td>
+<td style="text-align: right;">$0.0198</td>
+<td style="text-align: right;">17 s</td>
+<td>6 passed</td>
+</tr>
+<tr>
+<td><code>max</code></td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">14,438</td>
+<td style="text-align: right;">1,859</td>
+<td style="text-align: right;">903</td>
+<td style="text-align: right;">$0.0284</td>
+<td style="text-align: right;">34 s</td>
+<td>6 passed</td>
+</tr>
+<tr>
+<td><code>none</code></td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">37,364</td>
+<td style="text-align: right;">19,667</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">$0.1388</td>
+<td style="text-align: right;">228 s</td>
+<td>6 passed</td>
+</tr>
+</tbody>
+</table>
+<p>With reasoning off (<code>none</code>), the code fix was still right, but the model never re-ran the tests and
+its closing summary fell into a loop that repeated one sentence for about 19,000 tokens. Keep
+reasoning on for agent loops.</p>
+<h2 id="tests">Tests</h2>
+<p><code>.venv/bin/python -m pytest -q</code> runs the loop against a fake client, including a full fix of the
+sample project. No network and no key are needed.</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<ul>
+<li><code>401</code>: the key is missing or the Authorization header is malformed; check that <code>NEBIUS_API_KEY</code> is exported in the shell you run from.</li>
+<li><code>404</code> model not found: the ID is <code>zai-org/GLM-5.4</code>, case matters. Check <code>NEBIUS_MODEL</code> too, since it overrides the default.</li>
+<li><code>429</code> tokens quota: request more quota for the model on the Token Factory console.</li>
+<li><code>RuntimeError: the model was still calling tools after 20 rounds</code>: run it again; raise <code>max_rounds</code> in <code>run()</code> for a larger project.</li>
+<li><code>tests: FAILED</code> and exit code 1: the model stopped before the suite was green. Run it again or raise the reasoning effort.</li>
+<li>Empty answer with <code>finish_reason: length</code>: reasoning tokens count against <code>max_tokens</code>; raise it.</li>
+</ul>
+<p>The script creates no cloud resources. <code>unset NEBIUS_API_KEY</code> and delete <code>.venv</code> when done.</p>
+  </article>
+</div>
+<footer><div class="container"><div class="footer-bottom">
+  <span>Recipes © Nebius · <a href="https://github.com/nebius/token-factory-cookbook" target="_blank" rel="noopener">nebius/token-factory-cookbook</a> (MIT). Rendered for an ecosystem demo.</span>
+  <span><a href="../../../../index.html">Ecosystem &amp; Partners</a></span>
+</div></div></footer>
+<script src="../../../../assets/js/main.js"></script>
+<script src="../../../../assets/nav-logo.js"></script>
+</body>
+</html>

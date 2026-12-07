@@ -67,10 +67,13 @@ the version for people.</p>
 <ol>
 <li>
 <p>Check the tools the recipe needs and their minimum versions. If one is
-   missing, <strong>ask the user</strong> before installing it.</p>
+   missing, <strong>ask the user</strong> before installing it. Prefer <code>uv</code>: a script with
+   PEP 723 metadata or a <code>pyproject.toml</code> runs with <code>uv run</code> and needs no
+   install step.</p>
 </li>
 <li>
-<p>Install the recipe's dependencies inside this folder.</p>
+<p>Install the recipe's dependencies inside this folder. With <code>uv run</code> this
+   happens on the first run, so skip this step.</p>
 </li>
 <li>
 <p>Create <code>.env</code> unless it exists.</p>
@@ -89,7 +92,8 @@ the version for people.</p>
 </li>
 <li>
 <p><strong>Ask the user</strong> whether you may make the paid requests, and say what they
-   cost. On a yes, run the recipe. On a no, skip to the hand-back and say the
+   cost. On a yes, run the recipe, for example
+   <code>uv run --env-file .env script.py</code>. Never put the key in the command. On a no, skip to the hand-back and say the
    paid run was not made.</p>
 </li>
 <li>

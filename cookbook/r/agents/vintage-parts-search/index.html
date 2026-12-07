@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Vintage Parts Search · Nebius Token Factory Cookbook</title>
+<link rel="stylesheet" href="../../../../assets/css/main.css" />
+<link rel="stylesheet" href="../../../../assets/cookbook.css" />
+</head>
+<body>
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="../../../../index.html" aria-label="Nebius — home"><span class="brand-logo" id="nav-logo"></span></a>
+    <div class="nav-links" id="nav-menu">
+      <a href="../../../../index.html">Ecosystem</a>
+      <a href="../../../../cookbook/index.html">Cookbook</a>
+      <a href="../../../../blueprints/index.html">Agent Blueprints</a>
+      <a href="../../../../devsite/index.html">Builder devsite</a>
+    </div>
+    <div class="nav-actions">
+      <a class="nav-cta" href="https://github.com/nebius/token-factory-cookbook" target="_blank" rel="noopener">Cookbook repo ↗</a>
+      <button class="nav-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="nav-menu"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</nav>
+<div class="cb-recipe container">
+  <div class="cb-crumb"><a href="../../../../cookbook/index.html">← Cookbook</a><a class="btn secondary" href="https://github.com/nebius/token-factory-cookbook/tree/main/agents/vintage-parts-search" target="_blank" rel="noopener">View source on GitHub ↗</a></div>
+  
+  <article class="cb-content">
+<p><a href="https://github.com/nebius/token-factory-cookbook/blob/main/agents/vintage-parts-search/README.md" target="_blank" rel="noopener">Cookbook</a> / <a href="https://github.com/nebius/token-factory-cookbook/blob/main/agents/vintage-parts-search/README.md" target="_blank" rel="noopener">Agents</a> / Vintage Parts Search</p>
+<h1 id="vintage-parts-search">Vintage Parts Search</h1>
+<p>Have <a href="https://github.com/NousResearch/hermes-agent">Hermes Agent</a> build its own skill for finding
+parts for a vintage car, with Kimi K3 on Nebius Token Factory for inference and
+<a href="https://app.tavily.com/">Tavily</a> for web search. The example car is the Nissan Z31 (the 1984-1989
+300ZX).</p>
+<p><code>run_hermes.py</code> sends three prompts through Hermes's one-shot mode:</p>
+<ol>
+<li>Read a forum thread that lists Z31 parts vendors, work out which are still active and how each
+   one's search works, and write that to <code>work/z31_parts_search_uris.md</code>.</li>
+<li>Turn that file into a reusable skill called <code>z31_search</code>.</li>
+<li>Use the skill: <code>/z31_search fuel pump</code>.</li>
+</ol>
+<p>The walkthrough, with the interactive setup, is on
+<a href="https://dev.nebius.com/cookbook/vintage-parts-search">dev.nebius.com</a>.
+Setting this up with a coding agent? Point it at <a href="https://github.com/nebius/token-factory-cookbook/blob/main/agents/vintage-parts-search/AGENTS.md" target="_blank" rel="noopener">AGENTS.md</a>.</p>
+<h2 id="run-it">Run it</h2>
+<p>Python 3.11 to 3.13 is required by Hermes Agent.</p>
+<div class="codehilite"><pre><span></span><code>python3<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>.venv/bin/pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
+<span class="nb">export</span><span class="w"> </span><span class="nv">NEBIUS_API_KEY</span><span class="o">=</span><span class="s2">"your-key"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">TAVILY_API_KEY</span><span class="o">=</span><span class="s2">"your-key"</span>
+<span class="nv">PATH</span><span class="o">=</span><span class="s2">".venv/bin:</span><span class="nv">$PATH</span><span class="s2">"</span><span class="w"> </span>.venv/bin/python<span class="w"> </span>run_hermes.py
+</code></pre></div>
+
+<p>Hermes's config and the skill it writes go in <code>./hermes-home</code>, so your own <code>~/.hermes</code> is not
+touched. The script gives Hermes only its web, file, skills and to-do tools. It cannot run shell
+commands, execute code or control your computer.</p>
+<p><code>NEBIUS_MODEL</code> overrides the model (default <code>moonshotai/Kimi-K3</code>). <code>--steps 3</code> reruns only the
+search once the skill exists.</p>
+<h2 id="what-a-working-run-prints">What a working run prints</h2>
+<p>Measured on December 3, 2026 with Hermes Agent 0.19.0 and <code>moonshotai/Kimi-K3</code> (answer shortened):</p>
+<div class="codehilite"><pre><span></span><code>step 1: 28 model calls, 132 s
+step 2: 4 model calls, 13 s
+step 3: 10 model calls, 39 s
+Hermes response: Z31 fuel pump results (1984-1989 300ZX, VG30E / VG30ET):
+...
+3) NissanPartsDeal — genuine Nissan OEM
+   - 10 fuel pump listings for the 300ZX; key Z31 numbers:
+     * 17050-02P05 fuel pump assembly — $325.39 (MSRP $444.76), fits 1984-1989 VG30/VG30T, superseded by A7050-02P00
+...
+usage: calls=42 input=114455 cached=1235008 output=9096
+cost: $0.85 at list price for the model, wall 185 s. Tavily usage is billed separately.
+</code></pre></div>
+
+<p>An earlier run the same day, with the same three prompts typed by hand, made 64 model calls in
+268 s and cost $1.56. The cost is for the model only, at the list price read on December 3, 2026
+($3.00 per 1M input tokens, $0.30 cached, $15.00 output).</p>
+<p><strong>Expect different vendors each time.</strong> The two runs disagreed about which vendors are still
+active and gave different search URIs for some of them. The vendor list, the search URIs and the
+part prices are what the model reported; nobody checked them by hand. Treat the skill as a starting
+point and open the links before you buy anything.</p>
+<p><a href="https://github.com/nebius/token-factory-cookbook/blob/main/agents/vintage-parts-search/z31_search/SKILL.md" target="_blank" rel="noopener"><code>z31_search/SKILL.md</code></a> is the skill exactly as Hermes wrote it in the run
+above. To use it without running steps 1 and 2, copy the <code>z31_search</code> folder into
+<code>hermes-home/skills/</code> and run <code>run_hermes.py --steps 3</code>.</p>
+<h2 id="tests">Tests</h2>
+<p><code>.venv/bin/python -m pytest -q</code> runs 7 tests on the config, the commands, the cost sum and the
+committed skill. No key, no network and no Hermes run are needed.</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<ul>
+<li><code>NEBIUS_API_KEY is not set</code> or <code>TAVILY_API_KEY is not set</code>: export both in the shell you run from.</li>
+<li><code>No inference provider configured</code>: the Token Factory key did not reach Hermes; check the export.</li>
+<li><code>step 1 failed</code>: read the message after it. A forum or vendor site that blocks automated readers
+  can make the first step come back thin; run it again.</li>
+<li>A vendor is missing or marked inactive that you know is live: edit <code>work/z31_parts_search_uris.md</code>
+  and rerun with <code>--steps 2,3</code>.</li>
+</ul>
+<p>Delete <code>.venv</code>, <code>work</code> and <code>hermes-home</code> when done.</p>
+  </article>
+</div>
+<footer><div class="container"><div class="footer-bottom">
+  <span>Recipes © Nebius · <a href="https://github.com/nebius/token-factory-cookbook" target="_blank" rel="noopener">nebius/token-factory-cookbook</a> (MIT). Rendered for an ecosystem demo.</span>
+  <span><a href="../../../../index.html">Ecosystem &amp; Partners</a></span>
+</div></div></footer>
+<script src="../../../../assets/js/main.js"></script>
+<script src="../../../../assets/nav-logo.js"></script>
+</body>
+</html>

@@ -37,15 +37,41 @@ against recently processed prompts. This script proves it with numbers. For ever
 timestamp in the system prompt does to the cache. Then it lines the models up in a comparison block
 and prints the cached input discount of every model in the public catalog. The full walkthrough is on
 <a href="https://dev.nebius.com/cookbook/prompt-caching-token-factory">dev.nebius.com</a>.</p>
+<h2 id="set-your-api-key">Set your API key</h2>
+<p>Create a key in the <a href="https://tokenfactory.nebius.com">Token Factory console</a>, then pick one option.</p>
+<p><strong>Option A: a <code>.env</code> file (recommended).</strong> The file is git-ignored.</p>
+<div class="codehilite"><pre><span></span><code>cp<span class="w"> </span>env.example<span class="w"> </span>.env
+</code></pre></div>
+
+<p>Open <code>.env</code> and replace <code>your_api_key_here</code> with your key.</p>
+<p><strong>Option B: one command only.</strong> Put the key in front of the run command in the next section:</p>
+<div class="codehilite"><pre><span></span><code><span class="nv">NEBIUS_API_KEY</span><span class="o">=</span>your-key<span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>measure.py
+</code></pre></div>
+
+<p>This is fine for a quick test, but the key lands in your shell history.</p>
 <h2 id="run-it">Run it</h2>
-<p>Python 3.10 or newer is required.</p>
+<p>You need <a href="https://docs.astral.sh/uv/">uv</a>. It reads the dependencies declared at the top of
+<code>measure.py</code>, creates an isolated environment and fetches a suitable Python, so there is nothing to
+install first.</p>
+<div class="codehilite"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>--env-file<span class="w"> </span>.env<span class="w"> </span>measure.py
+</code></pre></div>
+
+<p>Leave out <code>--env-file .env</code> if you used option B or already exported <code>NEBIUS_API_KEY</code>.</p>
+<details>
+<summary>Without uv</summary>
+
+Python 3.10 or newer is required.
+
+
 <div class="codehilite"><pre><span></span><code>python3<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>.venv/bin/pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
-<span class="nb">export</span><span class="w"> </span><span class="nv">NEBIUS_API_KEY</span><span class="o">=</span><span class="s2">"your-key"</span>
+<span class="nb">set</span><span class="w"> </span>-a<span class="p">;</span><span class="w"> </span>.<span class="w"> </span>./.env<span class="p">;</span><span class="w"> </span><span class="nb">set</span><span class="w"> </span>+a
 .venv/bin/python<span class="w"> </span>measure.py
 </code></pre></div>
 
-<p>Or put <code>NEBIUS_API_KEY=your-key</code> in a <code>.env</code> file (git-ignored) and load it with <code>set -a; . .env; set +a</code>.</p>
-<p>With uv instead: <code>uv venv --python 3.12 .venv &amp;&amp; uv pip install -r requirements.txt</code>.</p>
+
+
+</details>
+
 <p>Environment variables:</p>
 <table>
 <thead>
@@ -181,13 +207,14 @@ measured calls plus about $0.069 for its anti-pattern miss.</p>
 - Each anti-pattern line shows a timestamp placed before the document dropping the cached count to
   zero, because the prefix no longer matches byte for byte.</p>
 <h2 id="tests">Tests</h2>
-<div class="codehilite"><pre><span></span><code>.venv/bin/python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>-q<span class="w"> </span>-p<span class="w"> </span>no:cacheprovider
+<div class="codehilite"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>--with-requirements<span class="w"> </span>requirements.txt<span class="w"> </span>pytest<span class="w"> </span>-q<span class="w"> </span>-p<span class="w"> </span>no:cacheprovider
 </code></pre></div>
 
+<p>Without uv, run <code>.venv/bin/python -m pytest -q -p no:cacheprovider</code> after the venv setup above.</p>
 <p>Sixteen tests run against a fake client and a fixture catalog. None of them call the network.</p>
 <h2 id="troubleshooting">Troubleshooting</h2>
 <ul>
-<li><code>error: NEBIUS_API_KEY is not set</code>, exit code 2: export the key or load your <code>.env</code> file into the shell you run from.</li>
+<li><code>error: NEBIUS_API_KEY is not set</code>, exit code 2: put the key in <code>.env</code> and run with <code>uv run --env-file .env measure.py</code>, or put <code>NEBIUS_API_KEY=your-key</code> in front of the command.</li>
 <li><code>error: AuthenticationError: ...</code>, exit code 1: the API returned 401. The key is wrong or revoked. Check <code>NEBIUS_API_KEY</code>.</li>
 <li><code>error: RateLimitError: ...</code>, exit code 1: the API returned 429. Wait and rerun. The cached prefix may have been
   evicted by the time you retry, so the first call may miss again.</li>
@@ -212,9 +239,11 @@ measured calls plus about $0.069 for its anti-pattern miss.</p>
 </li>
 </ul>
 <h2 id="clean-up">Clean up</h2>
-<div class="codehilite"><pre><span></span><code>rm<span class="w"> </span>-rf<span class="w"> </span>.venv
-rm<span class="w"> </span>-f<span class="w"> </span>.env
+<div class="codehilite"><pre><span></span><code>rm<span class="w"> </span>-f<span class="w"> </span>.env
+rm<span class="w"> </span>-rf<span class="w"> </span>.venv<span class="w">   </span><span class="c1"># only if you used the venv route</span>
 </code></pre></div>
+
+<p>uv keeps its script environments in its own cache. <code>uv cache clean</code> removes them.</p>
   </article>
 </div>
 <footer><div class="container"><div class="footer-bottom">

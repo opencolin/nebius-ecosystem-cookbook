@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>IFBench speed run · Nebius Token Factory Cookbook</title>
+<link rel="stylesheet" href="../../../../assets/css/main.css" />
+<link rel="stylesheet" href="../../../../assets/cookbook.css" />
+</head>
+<body>
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="../../../../index.html" aria-label="Nebius — home"><span class="brand-logo" id="nav-logo"></span></a>
+    <div class="nav-links" id="nav-menu">
+      <a href="../../../../index.html">Ecosystem</a>
+      <a href="../../../../cookbook/index.html">Cookbook</a>
+      <a href="../../../../blueprints/index.html">Agent Blueprints</a>
+      <a href="../../../../devsite/index.html">Builder devsite</a>
+    </div>
+    <div class="nav-actions">
+      <a class="nav-cta" href="https://github.com/nebius/token-factory-cookbook" target="_blank" rel="noopener">Cookbook repo ↗</a>
+      <button class="nav-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="nav-menu"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</nav>
+<div class="cb-recipe container">
+  <div class="cb-crumb"><a href="../../../../cookbook/index.html">← Cookbook</a><a class="btn secondary" href="https://github.com/nebius/token-factory-cookbook/tree/main/evaluations/ifbench-speed-run" target="_blank" rel="noopener">View source on GitHub ↗</a></div>
+  
+  <article class="cb-content">
+<p><a href="https://github.com/nebius/token-factory-cookbook/blob/main/evaluations/ifbench-speed-run/README.md" target="_blank" rel="noopener">Cookbook</a> / IFBench speed run</p>
+<h1 id="ifbench-speed-run">IFBench speed run</h1>
+<p>Time a full <a href="https://github.com/allenai/IFBench">IFBench</a> run for a model on Nebius Token Factory, and
+compare it with the same model on another provider. <code>speedrun.py</code> runs
+<a href="https://openbench.dev/">OpenBench</a>'s <code>bench eval ifbench</code> once per model you name, measures the
+wall-clock time, reads the score and token counts from the eval log, and prints one row per model.</p>
+<p>The walkthrough is on <a href="https://dev.nebius.com/cookbook/ifbench-speed-run">dev.nebius.com</a>.
+Setting this up with a coding agent? Point it at <a href="https://github.com/nebius/token-factory-cookbook/blob/main/evaluations/ifbench-speed-run/AGENTS.md" target="_blank" rel="noopener">AGENTS.md</a>.</p>
+<h2 id="run-it">Run it</h2>
+<div class="codehilite"><pre><span></span><code>python3<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>.venv/bin/pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
+.venv/bin/python<span class="w"> </span>-c<span class="w"> </span><span class="s2">"import nltk; nltk.download('punkt'); nltk.download('punkt_tab')"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">NEBIUS_API_KEY</span><span class="o">=</span><span class="s2">"your-key"</span>
+<span class="nv">PATH</span><span class="o">=</span><span class="s2">".venv/bin:</span><span class="nv">$PATH</span><span class="s2">"</span><span class="w"> </span>.venv/bin/python<span class="w"> </span>speedrun.py<span class="w"> </span>--limit<span class="w"> </span><span class="m">5</span>
+<span class="nv">PATH</span><span class="o">=</span><span class="s2">".venv/bin:</span><span class="nv">$PATH</span><span class="s2">"</span><span class="w"> </span>.venv/bin/python<span class="w"> </span>speedrun.py
+</code></pre></div>
+
+<p>The first run does 5 of the 300 samples and costs a few cents. The second does all 300. With no
+model named, it runs <code>nebius/nvidia/Nemotron-3-Ultra-550b-a55b</code>.</p>
+<p>To compare providers, name both. This needs <code>OPENROUTER_API_KEY</code> as well:</p>
+<div class="codehilite"><pre><span></span><code><span class="nv">PATH</span><span class="o">=</span><span class="s2">".venv/bin:</span><span class="nv">$PATH</span><span class="s2">"</span><span class="w"> </span>.venv/bin/python<span class="w"> </span>speedrun.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>nebius/nvidia/Nemotron-3-Ultra-550b-a55b<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>openrouter/nvidia/nemotron-3-ultra-550b-a55b:free
+</code></pre></div>
+
+<p><code>requirements.txt</code> pins three packages below their current major versions and adds four that the
+IFBench scorer imports. On December 3, 2026 a bare <code>pip install openbench</code> installed a combination
+that failed on import (<code>mcp</code> 2), then on the first request (<code>httpx</code> 0.29 with <code>openai</code> 3), then in
+the scorer (<code>nltk</code> missing).</p>
+<h2 id="what-a-working-run-prints">What a working run prints</h2>
+<p>Measured on December 3, 2026, all 300 samples, default OpenBench settings (10 connections):</p>
+<div class="codehilite"><pre><span></span><code>IFBench speed run:
+| Model | Samples | Strict prompt acc. | Loose prompt acc. | Output tokens | Wall time (s) | Output tokens/s |
+|---|---|---|---|---|---|---|
+| nebius/nvidia/Nemotron-3-Ultra-550b-a55b | 300 | 0.7233 | 0.7333 | 1103463 | 493.1 | 2237.7 |
+</code></pre></div>
+
+<p>That run used 27,136 input tokens and 1,103,463 output tokens, 1,040,884 of them reasoning. At the
+list price read on December 3, 2026 ($1.00 per 1M input, $3.00 per 1M output) it cost $3.34.
+"Output tokens/s" is all output tokens divided by wall time, across the 10 parallel connections; it
+is a throughput figure for the whole run, not the speed of one stream.</p>
+<p>The OpenRouter half of the comparison was not run for this recipe. Scores and times vary from run
+to run. <code>runs/summary.json</code> and <code>runs/summary.md</code> hold the same rows.</p>
+<h2 id="tests">Tests</h2>
+<p><code>.venv/bin/python -m pytest -q</code> checks the summary maths and the command line with fakes. No key and
+no network are needed.</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<ul>
+<li><code>the eval for ... ended with status error</code>: <code>bench</code> exits 0 even when the eval fails, so the script
+  checks the log. Scroll up for the real error; a missing scorer package or missing <code>nltk</code> data is the
+  usual cause.</li>
+<li><code>ModuleNotFoundError: mcp.server.fastmcp</code> or <code>unsupported operand type(s) for +: 'float' and 'Timeout'</code>:
+  install from <code>requirements.txt</code>, not <code>pip install openbench</code> alone.</li>
+<li><code>429</code>: lower the load with <code>bench</code>'s <code>--max-connections</code>, or request more quota for the model.</li>
+</ul>
+<p><code>runs/</code> holds the eval logs, which include every prompt and answer. Delete it and <code>.venv</code> when done.</p>
+  </article>
+</div>
+<footer><div class="container"><div class="footer-bottom">
+  <span>Recipes © Nebius · <a href="https://github.com/nebius/token-factory-cookbook" target="_blank" rel="noopener">nebius/token-factory-cookbook</a> (MIT). Rendered for an ecosystem demo.</span>
+  <span><a href="../../../../index.html">Ecosystem &amp; Partners</a></span>
+</div></div></footer>
+<script src="../../../../assets/js/main.js"></script>
+<script src="../../../../assets/nav-logo.js"></script>
+</body>
+</html>

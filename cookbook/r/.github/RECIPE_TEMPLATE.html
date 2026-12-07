@@ -34,10 +34,17 @@
 <p>Explain the workflow and link to an architecture diagram or screenshot when it helps. Identify the model, framework, and tools used.</p>
 <h2 id="requirements">Requirements</h2>
 <p>List the runtime versions, required service accounts, API keys, and local tools. Call out paid API calls and any external resources the recipe creates or changes.</p>
+<h2 id="set-your-api-key">Set your API key</h2>
+<p>Keep this separate from the run steps. Offer both options and name the file readers copy:</p>
+<ul>
+<li><strong>Option A, a <code>.env</code> file (recommended):</strong> <code>cp env.example .env</code>, then replace the placeholder with the key. The file is git-ignored.</li>
+<li><strong>Option B, one command only:</strong> put <code>NEBIUS_API_KEY=your-key</code> in front of the run command. Say that this is for quick tests, because the key lands in shell history.</li>
+</ul>
+<p>Do not tell readers to <code>export</code> the key.</p>
 <h2 id="setup">Setup</h2>
-<p>Provide commands that work from this recipe's directory. Include dependency installation, a blank environment template, and the configuration readers must supply.</p>
+<p>Provide commands that work from this recipe's directory. For a Python script, declare its dependencies with <a href="https://peps.python.org/pep-0723/">PEP 723</a> inline metadata (<code># /// script</code> block) so that <code>uv run script.py</code> needs no install step. For a larger project, use a <code>pyproject.toml</code> and <code>uv run</code>. Keep a short "without uv" fallback (venv and pip), and list the configuration readers must supply.</p>
 <h2 id="run">Run</h2>
-<p>Give an exact run command and describe the expected output. Include a small sample input where possible.</p>
+<p>Give an exact run command, normally <code>uv run --env-file .env script.py</code>, with no key handling in it, and describe the expected output. Include a small sample input where possible.</p>
 <h2 id="validate">Validate</h2>
 <p>List tests, type checks, and build commands. Separate credential-free checks from live integrations. State what was actually verified, when relevant, and what remains untested.</p>
 <h2 id="limitations-and-cleanup">Limitations and cleanup</h2>
