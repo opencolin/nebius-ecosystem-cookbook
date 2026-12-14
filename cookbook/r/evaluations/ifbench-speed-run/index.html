@@ -44,10 +44,10 @@ Setting this up with a coding agent? Point it at <a href="https://github.com/neb
 </code></pre></div>
 
 <p>The first run does 5 of the 300 samples and costs a few cents. The second does all 300. With no
-model named, it runs <code>nebius/nvidia/Nemotron-3-Ultra-550b-a55b</code>.</p>
-<p>To compare providers, name both. This needs <code>OPENROUTER_API_KEY</code> as well:</p>
+model named, it runs <code>nebius/nvidia/Nemotron-3.5-Super-VL</code>.</p>
+<p>To compare against a model on another provider, name both. This needs <code>OPENROUTER_API_KEY</code> as well:</p>
 <div class="codehilite"><pre><span></span><code><span class="nv">PATH</span><span class="o">=</span><span class="s2">".venv/bin:</span><span class="nv">$PATH</span><span class="s2">"</span><span class="w"> </span>.venv/bin/python<span class="w"> </span>speedrun.py<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>nebius/nvidia/Nemotron-3-Ultra-550b-a55b<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>nebius/nvidia/Nemotron-3.5-Super-VL<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>openrouter/nvidia/nemotron-3-ultra-550b-a55b:free
 </code></pre></div>
 

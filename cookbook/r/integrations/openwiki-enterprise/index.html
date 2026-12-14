@@ -30,7 +30,7 @@
 <!-- markdownlint-disable MD013 -->
 
 <h1 id="build-an-enterprise-knowledge-base-with-openwiki-and-kimi-k27-code">Build an enterprise knowledge base with OpenWiki and Kimi K2.7 Code</h1>
-<p><a href="https://github.com/langchain-ai/openwiki">OpenWiki</a> is a LangChain documentation agent that generates and maintains a Markdown knowledge base from source repositories or connected knowledge sources. This guide configures OpenWiki to use <code>moonshotai/Kimi-K2.7-Code</code> through the Nebius Token Factory OpenAI-compatible API.</p>
+<p><a href="https://github.com/langchain-ai/openwiki">OpenWiki</a> is a LangChain documentation agent that generates and maintains a Markdown knowledge base from source repositories or connected knowledge sources. This guide configures OpenWiki to use <code>moonshotai/Kimi-K3</code> through the Nebius Token Factory OpenAI-compatible API.</p>
 <p>You can use the same foundation for two related use cases:</p>
 <ul>
 <li><strong>Enterprise repository documentation:</strong> architecture, APIs, domain concepts, data flows, operations, testing, and ownership are generated under a repository's <code>openwiki/</code> directory and reviewed through Git.</li>
@@ -116,13 +116,13 @@ credentials in <code>~/.openwiki/.env</code>; for a managed environment, inject 
 from an approved secret manager instead of persisting it on a shared machine:</p>
 <div class="codehilite"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">NEBIUS_API_KEY</span><span class="o">=</span><span class="s2">"your-token-factory-key"</span>
 <span class="nb">export</span><span class="w"> </span><span class="nv">OPENWIKI_PROVIDER</span><span class="o">=</span><span class="s2">"nebius"</span>
-<span class="nb">export</span><span class="w"> </span><span class="nv">OPENWIKI_MODEL_ID</span><span class="o">=</span><span class="s2">"moonshotai/Kimi-K2.7-Code"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">OPENWIKI_MODEL_ID</span><span class="o">=</span><span class="s2">"moonshotai/Kimi-K3"</span>
 </code></pre></div>
 
 <p>Do not commit the API key to the repository, a documentation page, a notebook, or a CI workflow.</p>
 <p>Set the complete model ID explicitly. This makes a model change reviewable and
 avoids relying on an interactive preset:</p>
-<div class="codehilite"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">OPENWIKI_MODEL_ID</span><span class="o">=</span><span class="s2">"moonshotai/Kimi-K2.7-Code"</span>
+<div class="codehilite"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">OPENWIKI_MODEL_ID</span><span class="o">=</span><span class="s2">"moonshotai/Kimi-K3"</span>
 </code></pre></div>
 
 <p>Before changing the model, provider, system prompt, or connector scope in a
@@ -231,7 +231,7 @@ openwiki/
 <span class="w">  </span><span class="nt">env</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">NEBIUS_API_KEY</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ secrets.NEBIUS_API_KEY }}</span>
 <span class="w">    </span><span class="nt">OPENWIKI_PROVIDER</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nebius</span>
-<span class="w">    </span><span class="nt">OPENWIKI_MODEL_ID</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">moonshotai/Kimi-K2.7-Code</span>
+<span class="w">    </span><span class="nt">OPENWIKI_MODEL_ID</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">moonshotai/Kimi-K3</span>
 <span class="w">    </span><span class="nt">OPENWIKI_TELEMETRY_DISABLED</span><span class="p">:</span><span class="w"> </span><span class="s">"1"</span>
 </code></pre></div>
 
@@ -349,7 +349,7 @@ data classification, deployment environment, or legal requirement changes.</p>
 <p>Never print the API key itself.</p>
 <h3 id="the-model-is-rejected">The model is rejected</h3>
 <p>Model identifiers are case-sensitive. Use:</p>
-<div class="codehilite"><pre><span></span><code>moonshotai/Kimi-K2.7-Code
+<div class="codehilite"><pre><span></span><code>moonshotai/Kimi-K3
 </code></pre></div>
 
 <p>Available models can change over time. Check the current <a href="https://tokenfactory.nebius.com/">Nebius Token Factory model catalogue</a> if the identifier is unavailable to your account.</p>

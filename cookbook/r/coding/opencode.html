@@ -145,16 +145,16 @@
 <td style="text-align: right;">$3.00 / $15.00</td>
 </tr>
 <tr>
-<td>GLM-5.2</td>
-<td><code>nebius/zai-org/GLM-5.2</code></td>
+<td>GLM-5.4</td>
+<td><code>nebius/zai-org/GLM-5.4</code></td>
 <td style="text-align: right;">1M</td>
 <td style="text-align: right;">$1.40 / $4.40</td>
 </tr>
 <tr>
-<td>MiniMax-M3</td>
-<td><code>nebius/MiniMaxAI/MiniMax-M3</code></td>
+<td>MiniMax-M3.1-Flash</td>
+<td><code>nebius/MiniMaxAI/MiniMax-M3.1-Flash</code></td>
 <td style="text-align: right;">1M</td>
-<td style="text-align: right;">$0.30 / $1.20</td>
+<td style="text-align: right;">$0.15 / $0.60</td>
 </tr>
 <tr>
 <td>Llama 3.3 70B Instruct</td>
@@ -164,7 +164,7 @@
 </tr>
 </tbody>
 </table>
-<p>Model IDs, context limits, and prices above were checked on August 28, 2026. They change, so confirm yours in the <a href="https://tokenfactory.nebius.com/models/catalog">Token Factory model catalog</a> and on the <a href="https://tokenfactory.nebius.com/pricing">pricing page</a>.</p>
+<p>Model IDs, context limits, and prices above were checked on August 28, 2026, except the GLM-5.4 and MiniMax-M3.1-Flash rows, read from the models API on December 10, 2026 when they replaced the retired GLM-5.2 and MiniMax-M3. They change, so confirm yours in the <a href="https://tokenfactory.nebius.com/models/catalog">Token Factory model catalog</a> and on the <a href="https://tokenfactory.nebius.com/pricing">pricing page</a>.</p>
 <p>Two things worth knowing before you spend anything:</p>
 <ul>
 <li><strong>The model list is per account.</strong> OpenCode shows what the provider publishes; whether a specific model answers depends on your account's access.</li>
@@ -210,7 +210,7 @@ Factory pricing.
 </details>
 
 <p>You can also run it non-interactively, which is how the cost below was measured:</p>
-<div class="codehilite"><pre><span></span><code>opencode<span class="w"> </span>run<span class="w"> </span>--model<span class="w"> </span>nebius/zai-org/GLM-5.2<span class="w"> </span>--auto<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>cat<span class="w"> </span>prompt.md<span class="k">)</span><span class="s2">"</span>
+<div class="codehilite"><pre><span></span><code>opencode<span class="w"> </span>run<span class="w"> </span>--model<span class="w"> </span>nebius/zai-org/GLM-5.4<span class="w"> </span>--auto<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>cat<span class="w"> </span>prompt.md<span class="k">)</span><span class="s2">"</span>
 </code></pre></div>
 
 <p><code>--auto</code> approves file writes without prompting. Use it in a scratch directory, not in a repository you care about.</p>
@@ -267,7 +267,7 @@ Factory pricing.
 <div class="codehilite"><pre><span></span><code>curl<span class="w"> </span>-s<span class="w"> </span>-m<span class="w"> </span><span class="m">60</span><span class="w"> </span>https://api.tokenfactory.nebius.com/v1/chat/completions<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-H<span class="w"> </span><span class="s2">"Authorization: Bearer </span><span class="nv">$NEBIUS_API_KEY</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>-d<span class="w"> </span><span class="s1">'{"model":"zai-org/GLM-5.2","messages":[{"role":"user","content":"Reply with exactly: PONG"}],"max_tokens":30}'</span>
+<span class="w">  </span>-d<span class="w"> </span><span class="s1">'{"model":"zai-org/GLM-5.4","messages":[{"role":"user","content":"Reply with exactly: PONG"}],"max_tokens":30}'</span>
 </code></pre></div>
 
 <p>A healthy Token Factory model answers this in about a second. If that call also returns nothing before the timeout, the problem is upstream of OpenCode — switch models with <code>/models</code> and carry on in the same session. That is exactly why the measured run above used GLM-5.2: on the day it was written, one model on the account returned no first token for over 90 seconds while others answered immediately.</p>

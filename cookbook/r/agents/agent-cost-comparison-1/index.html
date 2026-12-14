@@ -72,8 +72,7 @@ Summary section is required.</p>
 <h2 id="models-compared">Models compared</h2>
 <p>Configured in <code>MODELS</code> in <code>agent_cost_comparison_1.py</code>:</p>
 <ul>
-<li><code>nvidia/Nemotron-3-Ultra-550b-a55b</code></li>
-<li><code>nvidia/nemotron-3-super-120b-a12b</code></li>
+<li><code>nvidia/Nemotron-3.5-Super-VL</code></li>
 <li><code>nvidia/Nemotron-3_5-Lightning</code></li>
 </ul>
 <h2 id="setup">Setup</h2>
@@ -163,7 +162,7 @@ model replaces only that model's existing workspace for that suite.</p>
 <li>On an unexpected crash, the script also tries to recover checkpointed
   messages. If recovery itself fails, the original exception is preserved in
   the metrics output.</li>
-<li>The Nemotron-3-Ultra harness profile override is registered at runtime inside
+<li>The Nemotron harness profile override is registered at runtime inside
   <code>main()</code>, so importing the module does not mutate global Deep Agents state.</li>
 </ul>
 <h2 id="validation">Validation</h2>

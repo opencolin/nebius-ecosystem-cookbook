@@ -91,7 +91,7 @@ you are finished if the shell is shared.</p>
 <li><strong>Per-request timeout raised to 30s</strong> (was 15s), giving slower reasoning models room to respond.</li>
 <li><strong>Thinking-mode toggle</strong> — optionally pass <code>chat_template_kwargs.enable_thinking</code> to let models reason before answering (default <strong>off</strong>; takes effect on the next API call).</li>
 <li><strong>Move-timeout backoff + forfeit</strong> — a model that times out on a move now retries with exponential backoff (2s → 4s → 8s → 16s → 32s); after <strong>5 consecutive timeouts</strong> it forfeits the round and its opponent is declared the winner. Previously a persistent timeout had no terminator.</li>
-<li><strong>Looser model filter</strong> — models are now included based on their <strong>output</strong> modality (<code>-&gt;text</code>), so vision-capable text LLMs like <code>moonshotai/Kimi-K2.6</code> (<code>"text+image-&gt;text"</code>) are selectable. Pure image/audio <em>generation</em> models are still excluded. v1's strict <code>=== 'text-&gt;text'</code> check had wrongly dropped these.</li>
+<li><strong>Looser model filter</strong> — models are now included based on their <strong>output</strong> modality (<code>-&gt;text</code>), so vision-capable text LLMs like <code>moonshotai/Kimi-K3</code> (<code>"text+image-&gt;text"</code>) are selectable. Pure image/audio <em>generation</em> models are still excluded. v1's strict <code>=== 'text-&gt;text'</code> check had wrongly dropped these.</li>
 <li><strong>Dual-benchmark system</strong> — the Speed Test now runs a dual benchmark with tabbed results, sortable headers, and a sort-by-benchmark menu.</li>
 <li><strong>Game log cap</strong> — the log DOM is trimmed to the 100 most recent entries (oldest removed first), so a long game or a resumed loop session can't accumulate unbounded nodes. Full wipes on restart/loop round are unchanged.</li>
 </ul>
@@ -183,7 +183,7 @@ enable CORS.</p>
 to a different destination or a route outside the allowlist. Configure the final
 API base URL directly if your provider uses a redirect.</p>
 <p>Models are filtered by <strong>output modality</strong>: any model that produces text output
-is included (so vision-capable text LLMs like <code>moonshotai/Kimi-K2.6</code> are
+is included (so vision-capable text LLMs like <code>moonshotai/Kimi-K3</code> are
 selectable), while pure image/audio generation models are excluded.</p>
 <h2 id="troubleshooting">Troubleshooting</h2>
 <p><strong>"Failed to load models" error:</strong>

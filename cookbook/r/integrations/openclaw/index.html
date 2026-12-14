@@ -75,7 +75,7 @@ preserve them; do not replace the whole file blindly.</p>
   ID to Token Factory.</li>
 </ul>
 <p>The example selects:</p>
-<div class="codehilite"><pre><span></span><code>nebius-token-factory/moonshotai/Kimi-K2.6
+<div class="codehilite"><pre><span></span><code>nebius-token-factory/moonshotai/Kimi-K3
 </code></pre></div>
 
 <h2 id="3-verify-configuration-before-starting-the-gateway">3. Verify configuration before starting the gateway</h2>
@@ -99,8 +99,7 @@ openclaw<span class="w"> </span>dashboard
 <p>For a first request, use a low token limit and inspect the response before
 enabling the model in unattended agents.</p>
 <h2 id="model-lifecycle-note">Model lifecycle note</h2>
-<p>These example IDs were present with <code>active</code> status in the public catalog when
-this recipe was last verified:</p>
+<p>The example registers these IDs:</p>
 <table>
 <thead>
 <tr>
@@ -110,23 +109,25 @@ this recipe was last verified:</p>
 </thead>
 <tbody>
 <tr>
-<td>Kimi K2.6</td>
-<td><code>moonshotai/Kimi-K2.6</code></td>
+<td>Kimi K3</td>
+<td><code>moonshotai/Kimi-K3</code></td>
 </tr>
 <tr>
 <td>DeepSeek V4 Flash</td>
 <td><code>deepseek-ai/DeepSeek-V4-Flash</code></td>
 </tr>
 <tr>
-<td>GLM 5.1</td>
-<td><code>zai-org/GLM-5.1</code></td>
+<td>GLM 5.3</td>
+<td><code>zai-org/GLM-5.3</code></td>
 </tr>
 </tbody>
 </table>
-<p>Kimi K2.6 and GLM 5.1 both had public <code>active</code> status on 2026-08-13. This recipe
-retains both IDs and does not infer a deprecation or replacement from an
-unconfirmed lifecycle signal. Re-check the public catalog and your account
-before deploying or changing a production default; use the exact case-sensitive
+<p>Token Factory has since deprecated Kimi K2.6 and GLM 5.1 (see the
+<a href="https://docs.tokenfactory.nebius.com/november-2026-deprecation-notice.md">November 2026</a>
+and <a href="https://docs.tokenfactory.nebius.com/model-deprecations-december-2026.md">December 2026</a>
+notices). On 2026-12-10 this example moved to the replacements those notices
+name, Kimi K3 and GLM 5.3, both with public <code>active</code> status that day.
+Re-check the public catalog and your account before deploying or changing a production default; use the exact case-sensitive
 ID returned there.</p>
 <h2 id="updating-the-default-model">Updating the default model</h2>
 <ol>

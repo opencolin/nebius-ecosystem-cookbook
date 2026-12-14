@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>OpenUI incident console · Nebius Token Factory Cookbook</title>
+<link rel="stylesheet" href="../../../../assets/css/main.css" />
+<link rel="stylesheet" href="../../../../assets/cookbook.css" />
+</head>
+<body>
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="../../../../index.html" aria-label="Nebius — home"><span class="brand-logo" id="nav-logo"></span></a>
+    <div class="nav-links" id="nav-menu">
+      <a href="../../../../index.html">Ecosystem</a>
+      <a href="../../../../cookbook/index.html">Cookbook</a>
+      <a href="../../../../blueprints/index.html">Agent Blueprints</a>
+      <a href="../../../../devsite/index.html">Builder devsite</a>
+    </div>
+    <div class="nav-actions">
+      <a class="nav-cta" href="https://github.com/nebius/token-factory-cookbook" target="_blank" rel="noopener">Cookbook repo ↗</a>
+      <button class="nav-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="nav-menu"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</nav>
+<div class="cb-recipe container">
+  <div class="cb-crumb"><a href="../../../../cookbook/index.html">← Cookbook</a><a class="btn secondary" href="https://github.com/nebius/token-factory-cookbook/tree/main/integrations/openui-incident-console" target="_blank" rel="noopener">View source on GitHub ↗</a></div>
+  
+  <article class="cb-content">
+<p><a href="https://github.com/nebius/token-factory-cookbook/blob/main/integrations/openui-incident-console/README.md" target="_blank" rel="noopener">Cookbook</a> / <a href="https://github.com/nebius/token-factory-cookbook/blob/main/integrations/openui-incident-console/README.md" target="_blank" rel="noopener">Integrations</a> / OpenUI incident console</p>
+<h1 id="openui-incident-console">OpenUI incident console</h1>
+<p>An on-call console where the answer is the interface. Ask about an incident and a model on <a href="https://tokenfactory.nebius.com/">Nebius Token Factory</a> calls read-only tools for alerts, metrics, deploys and runbooks. It then answers with <a href="https://www.openui.com/">OpenUI</a> components: severity badges, impact cards, a latency chart against its baseline, the timeline as a table, the deploy's config changes, the rollback command and a checklist. Nobody built a dashboard for this question; the model composed it from a vetted component library, and every number on it came from a tool.</p>
+<p>Setting this up with a coding agent? Point it at <a href="https://github.com/nebius/token-factory-cookbook/blob/main/integrations/openui-incident-console/AGENTS.md" target="_blank" rel="noopener">AGENTS.md</a>.</p>
+<p><img alt="The console triaging INC-2041: badges, impact cards, a latency chart, the deploy that lines up with the start and the rollback command" src="screenshots/triage-inc-2041.png" /></p>
+<h2 id="what-you-will-build">What you will build</h2>
+<p>A Next.js chat app with a LangGraph agent behind it, adapted from OpenUI's self-hosted starter.</p>
+<div class="codehilite"><pre><span></span><code>browser (OpenUI AgentInterface)
+   |  POST /api/chat, streamed back as it is written
+   v
+LangGraph agent (src/agent.ts)
+   |-- Token Factory model: deepseek-ai/DeepSeek-V4.1-Flash-1017 (Chat Completions, tools)
+   |-- tools: list_incidents, get_incident, get_service_metrics, get_recent_deploys, get_runbook
+   '-- system prompt: the OpenUI component library + incident rules (src/prompt.ts)
+</code></pre></div>
+
+<ul>
+<li><strong>The model writes UI, not prose.</strong> The system prompt lists the components the browser can render and how to call them. The model replies in OpenUI Lang, and the browser renders each component as soon as its line arrives.</li>
+<li><strong>Tools keep it honest.</strong> The incident rules in <code>src/prompt.ts</code> tell the model to show only values that a tool returned in this conversation. Impact figures such as failed requests are computed in the tool, not by the model.</li>
+<li><strong>The data is a fixture.</strong> <code>src/lib/incidents/data.ts</code> is a frozen snapshot of a fictional storefront at 10:55 UTC: a SEV-2 on <code>checkout-api</code> after a deploy cut its database pool from 50 to 10, plus two quieter incidents. Swap those functions for calls to your alerting, metrics and deploy APIs to point the console at real systems.</li>
+<li><strong>The answer is checked like the browser would.</strong> <code>src/lib/check-answer.ts</code> parses a reply with OpenUI's parser against the same library and reports any component or prop the renderer would drop.</li>
+</ul>
+<h2 id="requirements">Requirements</h2>
+<ul>
+<li>Node.js 22.13 or newer and npm.</li>
+<li>A Nebius Token Factory API key. Each question is a few model calls; the triage run below cost $0.0232.</li>
+<li>No other services. The tools read local sample data.</li>
+</ul>
+<h2 id="set-your-api-key">Set your API key</h2>
+<ul>
+<li><strong>Option A, a <code>.env</code> file (recommended):</strong> <code>cp env.example .env</code>, then replace the placeholder with your key. The file is git-ignored, and both <code>npm run dev</code> and <code>npm run triage</code> read it.</li>
+<li><strong>Option B, one command only:</strong> put <code>NEBIUS_API_KEY=your-key</code> in front of <code>npm run triage</code>. Use this for quick tests only, because the key lands in your shell history.</li>
+</ul>
+<p><code>NEBIUS_MODEL</code> and <code>NEBIUS_BASE_URL</code> are optional. Any Token Factory model that supports tool calls works; set <code>NEBIUS_MODEL</code> to its ID.</p>
+<h2 id="setup">Setup</h2>
+<div class="codehilite"><pre><span></span><code>npm<span class="w"> </span>ci
+</code></pre></div>
+
+<h2 id="run">Run</h2>
+<p>Start the app and open http://localhost:3000:</p>
+<div class="codehilite"><pre><span></span><code>npm<span class="w"> </span>run<span class="w"> </span>dev
+</code></pre></div>
+
+<p>Pick a starter, or type your own question:</p>
+<table>
+<thead>
+<tr>
+<th>Starter</th>
+<th>What the model builds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Triage INC-2041</td>
+<td>Badges, impact cards, a latency chart against baseline, the timeline, the deploy's config changes, the rollback command and next steps</td>
+</tr>
+<tr>
+<td>What's on fire right now?</td>
+<td>Open incidents, most severe first</td>
+</tr>
+<tr>
+<td>Did the deploy do it?</td>
+<td>Latency and error rate before and after the 09:42 deploy, next to what the deploy changed</td>
+</tr>
+<tr>
+<td>Draft a status update</td>
+<td>A form with a customer-language draft ready to edit and post</td>
+</tr>
+</tbody>
+</table>
+<p>On December 11, 2026, answers took from 10.5 seconds (the incident list) to 2.8 minutes (the deploy comparison); a triage took 55 to 102 seconds. The model makes several tool calls and then writes the whole page, which fills in as the answer streams.</p>
+<p><img alt="A status page draft: the facts it may use, a status select, the editable text and a customer preview" src="screenshots/status-update-draft.png" /></p>
+<h3 id="run-it-from-the-terminal">Run it from the terminal</h3>
+<p><code>npm run triage</code> runs the same agent once without the browser, prints every tool call, checks the answer with the OpenUI parser and prints usage and cost:</p>
+<div class="codehilite"><pre><span></span><code>npm<span class="w"> </span>run<span class="w"> </span>triage
+npm<span class="w"> </span>run<span class="w"> </span>triage<span class="w"> </span>--<span class="w"> </span><span class="s2">"Draft a customer-facing status page update for INC-2041."</span>
+npm<span class="w"> </span>run<span class="w"> </span>triage<span class="w"> </span>--<span class="w"> </span>--save<span class="w"> </span>answer.oui
+</code></pre></div>
+
+<p>Measured on December 11, 2026 with <code>deepseek-ai/DeepSeek-V4.1-Flash-1017</code>:</p>
+<div class="codehilite"><pre><span></span><code>model: deepseek-ai/DeepSeek-V4.1-Flash-1017
+prompt: Triage INC-2041: what broke, who is affected, and what should on-call do next?
+tool: get_incident {"incident_id":"INC-2041"}
+tool: list_incidents {"status":"open"}
+tool: get_service_metrics {"service":"checkout-api","metric":"p95_latency_ms"}
+tool: get_service_metrics {"service":"checkout-api","metric":"error_rate_pct"}
+tool: get_service_metrics {"service":"checkout-api","metric":"requests_per_min"}
+tool: get_runbook {"service":"checkout-api"}
+tool: get_service_metrics {"metric":"error_rate_pct","service":"payments-gateway"}
+answer: 22 lines of OpenUI Lang, 22 statements
+components: Col x11, Text x9, Card x9, Caption x9, Badge x8, Title x7, Row x7, Spacer x6, Grid x2, Chart x2, Table x1, Code x1
+errors: none
+usage: prompt=53685 completion=5936 requests=4 wall=102.4s cost=$0.0232 at list price
+console answer: ok
+</code></pre></div>
+
+<p>The tool calls, the layout and the wording change from run to run. The facts should not: 13,653 failed requests since 09:45, a 181 ms p95 baseline, <code>v2.14.0</code> landing 3 minutes before the start, and <code>deployctl rollback checkout-api --to v2.13.2</code>. The cost uses the list price the script reads from <code>/v1/models?verbose=true</code>; on December 11, 2026 that was $0.30 per 1M input tokens and $1.20 per 1M output tokens. Most of the input is the OpenUI system prompt, sent again on each of the agent's model calls.</p>
+<h2 id="validate">Validate</h2>
+<p>Credential-free:</p>
+<div class="codehilite"><pre><span></span><code>npm<span class="w"> </span><span class="nb">test</span><span class="w">          </span><span class="c1"># tools and impact maths, the system prompt, and a recorded answer parsed with OpenUI</span>
+npm<span class="w"> </span>run<span class="w"> </span>typecheck
+npm<span class="w"> </span>run<span class="w"> </span>lint
+npm<span class="w"> </span>run<span class="w"> </span>build
+</code></pre></div>
+
+<p><code>tests/fixtures/inc-2041-answer.oui.txt</code> is the answer from the run above. The tests check that it parses with no validation errors, so a library upgrade that breaks the component contract fails offline.</p>
+<p>Live, which spends a few cents: <code>npm run triage</code>, and the four starters in the browser. On December 11, 2026 the triage, open-incidents and deploy starters rendered in the browser with no OpenUI errors in the console, and the status-update prompt passed <code>npm run triage</code> with <code>errors: none</code> (prompt=52471 completion=6159, $0.0231).</p>
+<h2 id="make-it-yours">Make it yours</h2>
+<ul>
+<li><strong>Real data.</strong> Replace the functions in <code>src/lib/incidents/tools.ts</code> with calls to your alerting, metrics and deploy APIs, and keep returning <code>{ error }</code> with the valid choices so the model can retry.</li>
+<li><strong>House rules.</strong> Edit <code>INCIDENT_RULES</code> in <code>src/prompt.ts</code>. They are added after the library's own rules, so they win where they disagree.</li>
+<li><strong>Components.</strong> <code>src/lib/library.ts</code> re-exports OpenUI's default library. Change it and run <code>npm run generate</code> to rebuild <code>src/generated/spec.json</code>.</li>
+<li><strong>Model.</strong> Set <code>NEBIUS_MODEL</code>. A faster model shortens the wait for the whole page; a weaker one makes more component mistakes, which the parser drops or tolerates.</li>
+</ul>
+<h2 id="limitations-and-cleanup">Limitations and cleanup</h2>
+<ul>
+<li>The tools read fixed sample data. Nothing in this recipe changes a real system, and the rollback command is text on the page.</li>
+<li>The model drafts; people decide. In one run the status draft dated the scale-out to 10:22, when its effect showed, instead of 10:18, when it happened. Review drafts before you post them.</li>
+<li>The chat keeps no history on the server. Each request sends the whole conversation.</li>
+</ul>
+<p>Stop the dev server with Ctrl+C. To remove everything: <code>rm -rf node_modules .next .env</code>.</p>
+<h2 id="source-and-license">Source and license</h2>
+<p>Adapted from OpenUI's <a href="https://github.com/thesysdev/openui/tree/1d57534909714a1006ad5614444a6bfb3532dc1d/templates/openui-self-hosted"><code>templates/openui-self-hosted</code></a> at revision <code>1d57534909714a1006ad5614444a6bfb3532dc1d</code>, MIT licensed; see <a href="https://github.com/nebius/token-factory-cookbook/blob/main/integrations/openui-incident-console/LICENSE-OPENUI" target="_blank" rel="noopener">LICENSE-OPENUI</a>. Changes for this cookbook: the weather tool is replaced by five incident tools over sample data, the system prompt gains incident rules, the model client reads <code>NEBIUS_*</code> settings with Token Factory defaults, and the recipe adds the terminal runner, the answer checker, tests and new starters.</p>
+  </article>
+</div>
+<footer><div class="container"><div class="footer-bottom">
+  <span>Recipes © Nebius · <a href="https://github.com/nebius/token-factory-cookbook" target="_blank" rel="noopener">nebius/token-factory-cookbook</a> (MIT). Rendered for an ecosystem demo.</span>
+  <span><a href="../../../../index.html">Ecosystem &amp; Partners</a></span>
+</div></div></footer>
+<script src="../../../../assets/js/main.js"></script>
+<script src="../../../../assets/nav-logo.js"></script>
+</body>
+</html>
