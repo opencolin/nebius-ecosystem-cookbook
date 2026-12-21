@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Benchmark vision models on PDFs · Nebius Token Factory Cookbook</title>
+<link rel="stylesheet" href="../../../../assets/css/main.css" />
+<link rel="stylesheet" href="../../../../assets/cookbook.css" />
+</head>
+<body>
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="../../../../index.html" aria-label="Nebius — home"><span class="brand-logo" id="nav-logo"></span></a>
+    <div class="nav-links" id="nav-menu">
+      <a href="../../../../index.html">Ecosystem</a>
+      <a href="../../../../cookbook/index.html">Cookbook</a>
+      <a href="../../../../blueprints/index.html">Agent Blueprints</a>
+      <a href="../../../../devsite/index.html">Builder devsite</a>
+    </div>
+    <div class="nav-actions">
+      <a class="nav-cta" href="https://github.com/nebius/token-factory-cookbook" target="_blank" rel="noopener">Cookbook repo ↗</a>
+      <button class="nav-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="nav-menu"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</nav>
+<div class="cb-recipe container">
+  <div class="cb-crumb"><a href="../../../../cookbook/index.html">← Cookbook</a><a class="btn secondary" href="https://github.com/nebius/token-factory-cookbook/tree/main/evaluations/benchmark-vision-models" target="_blank" rel="noopener">View source on GitHub ↗</a></div>
+  
+  <article class="cb-content">
+<h1 id="benchmark-vision-models-on-pdfs">Benchmark vision models on PDFs</h1>
+<p>If you need the total on an invoice, a model can get most of the page right and still give you the subtotal. This recipe shows you how to compare vision endpoints on Nebius Token Factory, then check the fields your application actually uses.</p>
+<p>Setting this up with a coding agent? Point it at <a href="https://github.com/nebius/token-factory-cookbook/blob/main/evaluations/benchmark-vision-models/AGENTS.md" target="_blank" rel="noopener">AGENTS.md</a>.</p>
+<h2 id="what-you-will-build">What you will build</h2>
+<p>Start with the recorded scores for 11 endpoints on 65 pages from LlamaIndex's ParseBench 2. Pick candidates based on what you extract. Then use the <a href="https://github.com/nebius/token-factory-cookbook/blob/main/evaluations/benchmark-vision-models/custom/README.md" target="_blank" rel="noopener">custom evaluation</a> to compare accuracy, latency and estimated cost per passing page on your own documents.</p>
+<p><img alt="A local renderer sends a page image and prompt to a Token Factory vision model. The local scorer compares the saved JSON with the expected fields. The invoice ID and currency match, but the model returned the £30 subtotal instead of the £36 total." src="images/architecture.png" /></p>
+<p>The diagram shows a live PDF workflow using a simulated reply from the <a href="https://github.com/nebius/token-factory-cookbook/blob/main/evaluations/benchmark-vision-models/custom/README.md#check-the-scoring-offline" target="_blank" rel="noopener">invoice demo</a>. The expected values stay on your machine.</p>
+<table>
+<thead>
+<tr>
+<th>If you want to…</th>
+<th>Start here</th>
+<th>What leaves your machine</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Explore the recorded results</td>
+<td><code>python3.12 bench.py replay</code></td>
+<td>Nothing</td>
+</tr>
+<tr>
+<td>Try field scoring on synthetic invoices</td>
+<td><code>python3.12 custom/run.py --demo</code></td>
+<td>Nothing</td>
+</tr>
+<tr>
+<td>Run a fresh comparison</td>
+<td><a href="#run-a-pilot">Run a pilot</a></td>
+<td>A public page image and prompt per request</td>
+</tr>
+<tr>
+<td>Test your own fields</td>
+<td><a href="https://github.com/nebius/token-factory-cookbook/blob/main/evaluations/benchmark-vision-models/custom/README.md#label-a-page" target="_blank" rel="noopener">Label and test a page</a></td>
+<td>Selected image or text, instructions and field names on execution</td>
+</tr>
+</tbody>
+</table>
+<h2 id="read-the-recorded-results">Read the recorded results</h2>
+<p>From <code>evaluations/benchmark-vision-models/</code>, run these with Python 3.12. Both use only the standard library and need no API key.</p>
+<div class="codehilite"><pre><span></span><code>python3.12<span class="w"> </span>bench.py<span class="w"> </span>replay
+python3.12<span class="w"> </span>bench.py<span class="w"> </span>replay<span class="w"> </span>--model<span class="w"> </span>moonshotai/Kimi-K3.1-Pro<span class="w"> </span>--page<span class="w"> </span>forms-05
+</code></pre></div>
+
+<p>The first command recomputes the overall and six capability scores from 715 recorded outcomes. The second shows <strong>73.62</strong> on one form. Neither command calls a model or grades a transcription.</p>
+<table>
+<thead>
+<tr>
+<th>Recorded endpoint</th>
+<th style="text-align: right;">Finished</th>
+<th style="text-align: right;">Overall</th>
+<th style="text-align: right;">Charts</th>
+<th style="text-align: right;">Forms</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>moonshotai/Kimi-K3.1-Pro</code></td>
+<td style="text-align: right;">61/65</td>
+<td style="text-align: right;">84.46</td>
+<td style="text-align: right;">59.80</td>
+<td style="text-align: right;">79.85</td>
+</tr>
+<tr>
+<td><code>meta-models/muse-spark-open</code></td>
+<td style="text-align: right;">60/65</td>
+<td style="text-align: right;">82.42</td>
+<td style="text-align: right;">90.21</td>
+<td style="text-align: right;">60.24</td>
+</tr>
+</tbody>
+</table>
+<p>Kimi led overall on this sample. For charts, Muse scored higher. Kimi scored 99, 100 and 100 on three charts and hit the token limit on the other two. If you only count the answers that finished, you miss the failure your application has to handle.</p>
+<p>A <strong>model</strong> generates text from the image. A <strong>parser</strong> turns that text into something your application can use, such as table cells or JSON fields. Here we hold the renderer, prompts and scoring code fixed across endpoints. Changing how you read a label can change the score even if the model returns exactly the same answer. Use <a href="https://github.com/nebius/token-factory-cookbook/blob/main/evaluations/benchmark-vision-models/custom/README.md#read-the-results" target="_blank" rel="noopener">offline rescoring</a> to measure that change separately.</p>
+<details>
+<summary>Inside a vision model — how Gemma 3 reads a form</summary>
+
+Here’s how one model in the study processes a view of `forms-05`. Other models can encode the same page differently.
+
+![Gemma 3 encodes 4,096 image patches with SigLIP, pools and projects them into 256 visual tokens, and combines them with the prompt to generate a table row containing the registration number.](images/gemma-3.png)
+
+[Gemma 3 technical report](https://arxiv.org/pdf/2503.19786#page=8)
+
+</details>
+
+<h2 id="requirements-and-setup">Requirements and setup</h2>
+<p>For downloads, rendering, grading or new requests, use Python 3.12 and <a href="https://docs.astral.sh/uv/">uv</a>. Run commands from this folder.</p>
+<div class="codehilite"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.12
+.<span class="w"> </span>.venv/bin/activate
+</code></pre></div>
+
+<p>Without uv, use a virtual environment and install the direct dependencies. The lockfile also pins transitive dependencies for the uv path.</p>
+<div class="codehilite"><pre><span></span><code>python3.12<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv
+.<span class="w"> </span>.venv/bin/activate
+python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>parse-bench<span class="o">==</span><span class="m">2</span>.2.4<span class="w"> </span><span class="nv">PyMuPDF</span><span class="o">==</span><span class="m">2</span>.2<span class="w"> </span><span class="nv">Pillow</span><span class="o">==</span><span class="m">13</span>.0.0
+</code></pre></div>
+
+<p>To prepare a single public page, download its PDF and scoring references from Hugging Face. The renderer checks the source files and PNG against the original SHA-256 hashes. This needs internet access and no model key.</p>
+<div class="codehilite"><pre><span></span><code>python<span class="w"> </span>bench.py<span class="w"> </span>prepare<span class="w"> </span>--page<span class="w"> </span>forms-05
+python<span class="w"> </span>bench.py<span class="w"> </span>run<span class="w"> </span>--name<span class="w"> </span>pilot<span class="w"> </span>--page<span class="w"> </span>forms-05<span class="w"> </span>--model<span class="w"> </span>nvidia/Nemotron-3.5-Super-VL
+</code></pre></div>
+
+<p>Expect one verified page and a <strong>dry run</strong> with one planned request. No inference is sent until you add <code>--execute</code>.</p>
+<h2 id="set-your-api-key">Set your API key</h2>
+<p>Only live account checks and new requests need a <a href="https://tokenfactory.nebius.com/">Token Factory account and API key</a>. Inference is billable. This recipe creates no hosted resources.</p>
+<ul>
+<li><strong>Recommended</strong> — Run <code>[ -f .env ] || cp env.example .env</code>. Open the ignored <code>.env</code> file locally, enter your key after <code>NEBIUS_API_KEY=</code> and save. Use the uv commands below. For the activated pip environment, run <code>set -a; . ./.env; set +a</code> with shell tracing off, then replace <code>uv run --locked --env-file .env python</code> with <code>python</code>.</li>
+<li><strong>One command only</strong> — Have a password manager inject <code>NEBIUS_API_KEY</code> into a single command, or use the Bash example below. Typing the key directly in a command can leave it in shell history.</li>
+</ul>
+<div class="codehilite"><pre><span></span><code><span class="o">(</span><span class="w"> </span><span class="nb">read</span><span class="w"> </span>-rs<span class="w"> </span>-p<span class="w"> </span><span class="s2">"Token Factory API key: "</span><span class="w"> </span>key<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nv">NEBIUS_API_KEY</span><span class="o">=</span><span class="s2">"</span><span class="nv">$key</span><span class="s2">"</span><span class="w"> </span>python<span class="w"> </span>models.py<span class="w"> </span>--vision<span class="w"> </span>--account<span class="w"> </span><span class="o">)</span>
+</code></pre></div>
+
+<h2 id="run-a-pilot">Run a pilot</h2>
+<p>Check which endpoints your project can use. The second command saves list prices and estimates spend using an example input size and the full output allowance. Both commands are read-only catalog requests. If the example endpoint is missing, choose an available vision ID and use it in every command.</p>
+<div class="codehilite"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>--locked<span class="w"> </span>--env-file<span class="w"> </span>.env<span class="w"> </span>python<span class="w"> </span>models.py<span class="w"> </span>--vision<span class="w"> </span>--account
+uv<span class="w"> </span>run<span class="w"> </span>--locked<span class="w"> </span>--env-file<span class="w"> </span>.env<span class="w"> </span>python<span class="w"> </span>models.py<span class="w"> </span>--vision<span class="w"> </span>--account<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--model<span class="w"> </span>nvidia/Nemotron-3.5-Super-VL<span class="w"> </span>--save-prices<span class="w"> </span>private/pilot.json<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--cases<span class="w"> </span><span class="m">1</span><span class="w"> </span>--input-tokens<span class="w"> </span><span class="m">5600</span><span class="w"> </span>--max-tokens<span class="w"> </span><span class="m">12288</span>
+</code></pre></div>
+
+<p>The estimate assumes 5,600 input tokens including the image. Actual usage varies. There is no hard dollar cap. After reviewing the estimate, this command sends <strong>one paid request</strong> to <code>https://api.tokenfactory.nebius.com/v1/chat/completions</code>.</p>
+<div class="codehilite"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>--locked<span class="w"> </span>--env-file<span class="w"> </span>.env<span class="w"> </span>python<span class="w"> </span>bench.py<span class="w"> </span>run<span class="w"> </span>--name<span class="w"> </span>pilot<span class="w"> </span>--page<span class="w"> </span>forms-05<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--model<span class="w"> </span>nvidia/Nemotron-3.5-Super-VL<span class="w"> </span>--prices<span class="w"> </span>private/pilot.json<span class="w"> </span>--execute
+</code></pre></div>
+
+<p>Inspect <code>runs/parsebench/pilot/pages.csv</code> for page credit and completion status. The model summary in <code>summary.csv</code> includes median request time and estimated USD. A missing price or incomplete usage makes the total unknown. To regrade the same saved replies locally, run <code>python bench.py score --name pilot</code>. This refreshes the two CSVs and preserves the original receipts.</p>
+<p>For a larger run, select the same pages in <code>prepare</code> and <code>run</code>. Repeat <code>--page</code> or replace <code>--page forms-05</code> with <code>--all-pages</code>. Repeat <code>--model</code> for every candidate in both the price estimate and the run. Use a fresh run name and price filename. Preview without <code>--execute</code> first. The full sample costs 65 requests per endpoint, including any pages used in the pilot. No automatic retries.</p>
+<h2 id="validate">Validate</h2>
+<div class="codehilite"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>unittest<span class="w"> </span>discover
+python<span class="w"> </span>bench.py<span class="w"> </span>replay
+python<span class="w"> </span>custom/run.py<span class="w"> </span>--demo
+</code></pre></div>
+
+<p>These checks work offline once installed. The tests render a generated PDF and grade a simulated API reply with the pinned ParseBench scorer. The demo's two fixtures pass one and two of three cases respectively. Actual endpoint outputs, latency and prices can change.</p>
+<h2 id="limitations-and-cleanup">Limitations and cleanup</h2>
+<p>This is a <a href="https://github.com/nebius/token-factory-cookbook/blob/main/evaluations/benchmark-vision-models/data/README.md" target="_blank" rel="noopener">small sample with fixed settings</a>. Use the capability scores to shortlist models. For a final decision, test held-out PDFs with known answers and inspect errors on required fields. Changing token limits, reasoning settings or output parsing creates a different experiment.</p>
+<p>The ignored <code>runs/</code> folder contains local references, replies and scores. Treat model output as untrusted text. Keep private data and any rate files in <code>private/</code>. To discard just the example pilot, remove <code>runs/parsebench/pilot/</code>. After saving any results you need, you can also delete <code>runs/parsebench/_reference/</code>, demo folders, <code>.venv/</code> and your local <code>.env</code>. Keep original PDFs and labels separate.</p>
+<h2 id="source-and-license">Source and license</h2>
+<p>Adapted from <a href="https://github.com/tonykipkemboi/token-factory-parsebench/tree/657f191ac31a7fb76a8a1e8de3b6f8bb0641b91d/benchmark">Tony Kipkemboi's evaluation</a>. This recipe runs independently of the website and saves new results locally. Thanks to LlamaIndex for <a href="https://github.com/run-llama/ParseBench">ParseBench</a> and its <a href="https://www.parsebench.ai/">full leaderboard</a>. See <a href="https://github.com/nebius/token-factory-cookbook/blob/main/evaluations/benchmark-vision-models/data/README.md" target="_blank" rel="noopener">sampling, attribution and dataset terms</a>.</p>
+  </article>
+</div>
+<footer><div class="container"><div class="footer-bottom">
+  <span>Recipes © Nebius · <a href="https://github.com/nebius/token-factory-cookbook" target="_blank" rel="noopener">nebius/token-factory-cookbook</a> (MIT). Rendered for an ecosystem demo.</span>
+  <span><a href="../../../../index.html">Ecosystem &amp; Partners</a></span>
+</div></div></footer>
+<script src="../../../../assets/js/main.js"></script>
+<script src="../../../../assets/nav-logo.js"></script>
+</body>
+</html>

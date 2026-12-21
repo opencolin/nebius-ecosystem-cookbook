@@ -28,7 +28,7 @@
   <div class="container">
     <span class="hero-eyebrow">Runnable reference · the Token Factory Cookbook</span>
     <h1>Every recipe, rendered and browsable.</h1>
-    <p class="lede">The full <a href="https://github.com/nebius/token-factory-cookbook" target="_blank" rel="noopener">Token Factory Cookbook</a> — 104 recipes across 20 categories, 34 notebooks rendered with their outputs. The runnable backing for the <a href="../index.html#partners">reference architectures</a> on the ecosystem page. Built on open models through one OpenAI-compatible <code>base_url</code>.</p>
+    <p class="lede">The full <a href="https://github.com/nebius/token-factory-cookbook" target="_blank" rel="noopener">Token Factory Cookbook</a> — 109 recipes across 20 categories, 34 notebooks rendered with their outputs. The runnable backing for the <a href="../index.html#partners">reference architectures</a> on the ecosystem page. Built on open models through one OpenAI-compatible <code>base_url</code>.</p>
     <div class="cb-controls">
       <input class="cb-search" type="search" placeholder="Search recipes… (framework, task, model)" aria-label="Search recipes" />
     </div>
@@ -108,7 +108,7 @@
     <p>Token Factory exposes the OpenAI-compatible POST /v1/responses endpoint. This example deliberately uses stateless requests: send each request as an independent first turn and keep any conversation history in your application.</p>
     <span class="cb-src" onclick="event.preventDefault();event.stopPropagation();window.open('https://github.com/nebius/token-factory-cookbook/tree/main/api/responses','_blank')">source ↗</span>
   </div>
-</a></div></section><section class="cb-cat" data-cat="agents"><div class="section-eyebrow">Agents · 36</div><p class="section-lede">Production agents across every major framework — LangChain, CrewAI, Agno, AWS Strands, Google ADK, LlamaIndex, Pydantic, and more.</p><div class="cb-grid"><a class="cb-card" href="r/agents/agent-cost-comparison-1/index.html" data-search="agent cost comparison 1 benchmark nebius-hosted llms on a small data-analysis task and compare their cost, latency, token usage, and correctness. agents">
+</a></div></section><section class="cb-cat" data-cat="agents"><div class="section-eyebrow">Agents · 37</div><p class="section-lede">Production agents across every major framework — LangChain, CrewAI, Agno, AWS Strands, Google ADK, LlamaIndex, Pydantic, and more.</p><div class="cb-grid"><a class="cb-card" href="r/agents/agent-cost-comparison-1/index.html" data-search="agent cost comparison 1 benchmark nebius-hosted llms on a small data-analysis task and compare their cost, latency, token usage, and correctness. agents">
   <div class="cb-thumb cb-thumb-blank"></div>
   <div class="cb-card-body">
     <div class="cb-tags"><span class="pill">agents</span></div>
@@ -355,6 +355,14 @@
     <h3>Simple Tool Calling Agent with Google ADK (Agent Development Kit) + Nebius AI</h3>
     <p>This example shows a sample &#x27;tool calling&#x27; agent, built using Google&#x27;s Agent Development Kit (ADK) framework.</p>
     <span class="cb-src" onclick="event.preventDefault();event.stopPropagation();window.open('https://github.com/nebius/token-factory-cookbook/tree/main/agents/google-adk-tool-calling','_blank')">source ↗</span>
+  </div>
+</a><a class="cb-card" href="r/agents/langchain/deep-agents-software-factory/index.html" data-search="software factory with langchain deep agents cookbook / agents / langchain / deep agents software factory agents langchain">
+  <div class="cb-thumb cb-thumb-blank"></div>
+  <div class="cb-card-body">
+    <div class="cb-tags"><span class="pill">agents</span><span class="pill">langchain</span></div>
+    <h3>Software factory with LangChain Deep Agents</h3>
+    <p>Cookbook / Agents / LangChain / Deep Agents software factory</p>
+    <span class="cb-src" onclick="event.preventDefault();event.stopPropagation();window.open('https://github.com/nebius/token-factory-cookbook/tree/main/agents/langchain/deep-agents-software-factory','_blank')">source ↗</span>
   </div>
 </a><a class="cb-card" href="r/agents/universal-deep-research-nebius/index.html" data-search="universal deep research (nebius token factory) — agent this agent demonstrates a multi‑step research pipeline powered by nebius token factory models (openai‑compatible) with a fastapi backend and a next.js frontend. it uses the model moonshotai/kimi-k3 by default. agents">
   <div class="cb-thumb cb-thumb-blank"></div>
@@ -836,7 +844,23 @@
     <p>The cookbook cover follows the Nebius Token Factory communication design system supplied for this repository refresh (August 2026).</p>
     <span class="cb-src" onclick="event.preventDefault();event.stopPropagation();window.open('https://github.com/nebius/token-factory-cookbook/tree/main/.github/brand','_blank')">source ↗</span>
   </div>
-</a></div></section><section class="cb-cat" data-cat="evaluations"><div class="section-eyebrow">Evaluations · 2</div><p class="section-lede"></p><div class="cb-grid"><a class="cb-card" href="r/evaluations/inspect-ai/index.html" data-search="evaluate token factory models with inspect ai this recipe runs a small, reproducible inspect ai task against the nebius token factory openai-compatible endpoint. it uses inspect&#x27;s existing openai provider; no token factory-specific adapter is needed. evaluations">
+</a></div></section><section class="cb-cat" data-cat="evaluations"><div class="section-eyebrow">Evaluations · 6</div><p class="section-lede"></p><div class="cb-grid"><a class="cb-card" href="r/evaluations/benchmark-vision-models/index.html" data-search="benchmark vision models on pdfs if you need the total on an invoice, a model can get most of the page right and still give you the subtotal. this recipe shows you how to compare vision endpoints on nebius token factory, then check the fields your application actually uses evaluations">
+  <div class="cb-thumb cb-thumb-blank"></div>
+  <div class="cb-card-body">
+    <div class="cb-tags"><span class="pill">evaluations</span></div>
+    <h3>Benchmark vision models on PDFs</h3>
+    <p>If you need the total on an invoice, a model can get most of the page right and still give you the subtotal. This recipe shows you how to compare vision endpoints on Nebius Token Factory, then check the fields your application actually uses</p>
+    <span class="cb-src" onclick="event.preventDefault();event.stopPropagation();window.open('https://github.com/nebius/token-factory-cookbook/tree/main/evaluations/benchmark-vision-models','_blank')">source ↗</span>
+  </div>
+</a><a class="cb-card" href="r/evaluations/benchmark-vision-models/custom/index.html" data-search="compare models on your own pdf fields use this test when you can write down the exact answer you need, such as an invoice id and amount due. follow the recipe setup and run these commands from evaluations/benchmark-vision-models/. coding agents should use the agent guide. evaluations benchmark-vision-models">
+  <div class="cb-thumb cb-thumb-blank"></div>
+  <div class="cb-card-body">
+    <div class="cb-tags"><span class="pill">evaluations</span><span class="pill">benchmark-vision-models</span></div>
+    <h3>Compare models on your own PDF fields</h3>
+    <p>Use this test when you can write down the exact answer you need, such as an invoice ID and amount due. Follow the recipe setup and run these commands from evaluations/benchmark-vision-models/. Coding agents should use the agent guide.</p>
+    <span class="cb-src" onclick="event.preventDefault();event.stopPropagation();window.open('https://github.com/nebius/token-factory-cookbook/tree/main/evaluations/benchmark-vision-models/custom','_blank')">source ↗</span>
+  </div>
+</a><a class="cb-card" href="r/evaluations/inspect-ai/index.html" data-search="evaluate token factory models with inspect ai this recipe runs a small, reproducible inspect ai task against the nebius token factory openai-compatible endpoint. it uses inspect&#x27;s existing openai provider; no token factory-specific adapter is needed. evaluations">
   <div class="cb-thumb cb-thumb-blank"></div>
   <div class="cb-card-body">
     <div class="cb-tags"><span class="pill">evaluations</span></div>
@@ -851,6 +875,22 @@
     <h3>IFBench speed run</h3>
     <p>Cookbook / IFBench speed run</p>
     <span class="cb-src" onclick="event.preventDefault();event.stopPropagation();window.open('https://github.com/nebius/token-factory-cookbook/tree/main/evaluations/ifbench-speed-run','_blank')">source ↗</span>
+  </div>
+</a><a class="cb-card" href="r/evaluations/kaggle-santa-2026-h100-solver/index.html" data-search="kaggle santa 2026 on a preemptible nebius h100 cookbook / kaggle santa 2026 on a preemptible h100 evaluations">
+  <div class="cb-thumb cb-thumb-blank"></div>
+  <div class="cb-card-body">
+    <div class="cb-tags"><span class="pill">evaluations</span></div>
+    <h3>Kaggle Santa 2026 on a preemptible Nebius H100</h3>
+    <p>Cookbook / Kaggle Santa 2026 on a preemptible H100</p>
+    <span class="cb-src" onclick="event.preventDefault();event.stopPropagation();window.open('https://github.com/nebius/token-factory-cookbook/tree/main/evaluations/kaggle-santa-2026-h100-solver','_blank')">source ↗</span>
+  </div>
+</a><a class="cb-card" href="r/evaluations/benchmark-vision-models/data/index.html" data-search="what the recorded scores measure tony kipkemboi compared 11 nebius token factory endpoints serving 10 open-weight models in december 2026. the two deepseek endpoints serve the same model. this sample is independent of the official llamaindex leaderboard. evaluations benchmark-vision-models">
+  <div class="cb-thumb cb-thumb-blank"></div>
+  <div class="cb-card-body">
+    <div class="cb-tags"><span class="pill">evaluations</span><span class="pill">benchmark-vision-models</span></div>
+    <h3>What the recorded scores measure</h3>
+    <p>Tony Kipkemboi compared 11 Nebius Token Factory endpoints serving 10 open-weight models in December 2026. The two DeepSeek endpoints serve the same model. This sample is independent of the official LlamaIndex leaderboard.</p>
+    <span class="cb-src" onclick="event.preventDefault();event.stopPropagation();window.open('https://github.com/nebius/token-factory-cookbook/tree/main/evaluations/benchmark-vision-models/data','_blank')">source ↗</span>
   </div>
 </a></div></section><section class="cb-cat" data-cat="office-hours"><div class="section-eyebrow">Office Hours · 1</div><p class="section-lede"></p><div class="cb-grid"><a class="cb-card" href="r/office-hours/index.html" data-search="🚀 token factory office hour 📅 jump to schedule office-hours">
   <div class="cb-thumb cb-thumb-blank"></div>

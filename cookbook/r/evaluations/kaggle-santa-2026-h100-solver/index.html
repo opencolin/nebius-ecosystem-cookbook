@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Kaggle Santa 2026 on a preemptible Nebius H100 · Nebius Token Factory Cookbook</title>
+<link rel="stylesheet" href="../../../../assets/css/main.css" />
+<link rel="stylesheet" href="../../../../assets/cookbook.css" />
+</head>
+<body>
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="../../../../index.html" aria-label="Nebius — home"><span class="brand-logo" id="nav-logo"></span></a>
+    <div class="nav-links" id="nav-menu">
+      <a href="../../../../index.html">Ecosystem</a>
+      <a href="../../../../cookbook/index.html">Cookbook</a>
+      <a href="../../../../blueprints/index.html">Agent Blueprints</a>
+      <a href="../../../../devsite/index.html">Builder devsite</a>
+    </div>
+    <div class="nav-actions">
+      <a class="nav-cta" href="https://github.com/nebius/token-factory-cookbook" target="_blank" rel="noopener">Cookbook repo ↗</a>
+      <button class="nav-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="nav-menu"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</nav>
+<div class="cb-recipe container">
+  <div class="cb-crumb"><a href="../../../../cookbook/index.html">← Cookbook</a><a class="btn secondary" href="https://github.com/nebius/token-factory-cookbook/tree/main/evaluations/kaggle-santa-2026-h100-solver" target="_blank" rel="noopener">View source on GitHub ↗</a></div>
+  
+  <article class="cb-content">
+<p><a href="https://github.com/nebius/token-factory-cookbook/blob/main/evaluations/kaggle-santa-2026-h100-solver/README.md" target="_blank" rel="noopener">Cookbook</a> / Kaggle Santa 2026 on a preemptible H100</p>
+<h1 id="kaggle-santa-2026-on-a-preemptible-nebius-h100">Kaggle Santa 2026 on a preemptible Nebius H100</h1>
+<p>Shorten Kaggle Santa 2026 ("The Elf Calculator") programs that must fit in 48 registers, using a CUDA
+meet-in-the-middle solver on one preemptible Nebius <code>gpu-h100-sxm</code> VM. The launcher runs the sweep
+headless through <code>cloud-init</code>, checkpoints results to a Kaggle dataset, and powers the VM off when it ends.</p>
+<p>This recipe does not call Token Factory. It is a GPU batch workload; the launcher pattern works for any
+CUDA job. The walkthrough is on <a href="https://dev.nebius.com/cookbook/kaggle-santa-2026-h100-solver">dev.nebius.com</a>.
+Setting this up with a coding agent? Point it at <a href="https://github.com/nebius/token-factory-cookbook/blob/main/evaluations/kaggle-santa-2026-h100-solver/AGENTS.md" target="_blank" rel="noopener">AGENTS.md</a>.</p>
+<h2 id="what-you-will-build">What you will build</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gold_bilevel_h100.cu</code></td>
+<td>Solver: top-cloud curriculum, multi-basin annealing, and GPU closure search</td>
+</tr>
+<tr>
+<td><code>gpu_bilevel_rebuilder.cuh</code></td>
+<td>16 GPU contexts with HBM3 hash, Bloom, and sorted tables; 5-op and 6-op closure kernels</td>
+</tr>
+<tr>
+<td><code>gpjw_engine_v15.hpp</code></td>
+<td>Value-set annealing engine used by stage 2</td>
+</tr>
+<tr>
+<td><code>pack48_gold.cpp</code></td>
+<td>Exact 48-register packer</td>
+</tr>
+<tr>
+<td><code>run_sweep.py</code></td>
+<td>Per-puzzle loop, <code>verify_prog</code>, checkpoints, and resume</td>
+</tr>
+<tr>
+<td><code>launch_nebius_sweep.py</code></td>
+<td>Creates one boot disk and one preemptible H100 VM with a 310-minute poweroff fuse</td>
+</tr>
+<tr>
+<td><code>stage_dataset.py</code></td>
+<td>Builds the input dataset the VM downloads at boot</td>
+</tr>
+<tr>
+<td><code>tests/test_offline.py</code></td>
+<td>Offline tests: no GPU, no Nebius CLI, no Kaggle</td>
+</tr>
+</tbody>
+</table>
+<h2 id="requirements">Requirements</h2>
+<ul>
+<li>A Nebius project with <code>gpu-h100-sxm</code> (<code>1gpu-16vcpu-200gb</code>) quota, the <a href="https://docs.nebius.com/cli/install">Nebius CLI</a>
+  signed in, and a subnet with internet access.</li>
+<li>A Kaggle account, the <code>kaggle</code> CLI, the competition's <code>puzzles.csv</code>, and your own submission CSV
+  (<code>id,program</code>). Your submission is the baseline each puzzle has to beat.</li>
+<li>Python 3.10 or newer locally. The CUDA build happens on the VM.</li>
+</ul>
+<p>The launcher creates a paid VM and an 80 GiB disk. The VM powers itself off; deleting it and the disk is up to you.</p>
+<h2 id="setup">Setup</h2>
+<p>Put the four values in your shell for this session. Never commit them.</p>
+<div class="codehilite"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">NEBIUS_PROJECT_ID</span><span class="o">=</span><span class="s2">"&lt;PROJECT_ID&gt;"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">NEBIUS_SUBNET_ID</span><span class="o">=</span><span class="s2">"&lt;SUBNET_ID&gt;"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">KAGGLE_USERNAME</span><span class="o">=</span><span class="s2">"&lt;KAGGLE_USERNAME&gt;"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">KAGGLE_KEY</span><span class="o">=</span><span class="s2">"&lt;KAGGLE_KEY&gt;"</span>
+</code></pre></div>
+
+<p>Stage and upload the input dataset (<code>&lt;KAGGLE_USERNAME&gt;/santa-2026-h100-sweep</code>):</p>
+<div class="codehilite"><pre><span></span><code>python3<span class="w"> </span>stage_dataset.py<span class="w"> </span>--puzzles<span class="w"> </span>puzzles.csv<span class="w"> </span>--submission<span class="w"> </span>submission.csv<span class="w"> </span>--out<span class="w"> </span>staged
+kaggle<span class="w"> </span>datasets<span class="w"> </span>create<span class="w"> </span>-p<span class="w"> </span>staged<span class="w"> </span>--dir-mode<span class="w"> </span>zip
+</code></pre></div>
+
+<p>After you change a source file or a new submission, refresh it with
+<code>kaggle datasets version -p staged -m "update" --dir-mode zip</code>.</p>
+<h2 id="run">Run</h2>
+<p>Check the plan first. <code>--dry-run</code> calls nothing and prints the disk and VM specs with the key redacted:</p>
+<div class="codehilite"><pre><span></span><code>python3<span class="w"> </span>launch_nebius_sweep.py<span class="w"> </span>--batch<span class="w"> </span>demo<span class="w"> </span>--pids<span class="w"> </span>scored_0702<span class="w"> </span>--dry-run
+</code></pre></div>
+
+<p>Then launch one puzzle:</p>
+<div class="codehilite"><pre><span></span><code>python3<span class="w"> </span>launch_nebius_sweep.py<span class="w"> </span>--batch<span class="w"> </span>demo<span class="w"> </span>--pids<span class="w"> </span>scored_0702
+nebius<span class="w"> </span>compute<span class="w"> </span>instance<span class="w"> </span>logs<span class="w"> </span>--id<span class="w"> </span><span class="s2">"&lt;INSTANCE_ID&gt;"</span><span class="w"> </span>--follow
+</code></pre></div>
+
+<p>For a batch, put one ID per line in a file and pass <code>--pids-file batch1_pids.txt</code>. If the preemptible
+request fails, the launcher deletes the disk and stops. Add <code>--allow-on-demand</code> only if you accept the
+on-demand rate.</p>
+<h2 id="expected-output">Expected output</h2>
+<p>The launcher prints <code>LAUNCHED VM=&lt;id&gt; DISK=&lt;id&gt; (preemptible)</code> and saves both IDs to
+<code>santa_&lt;batch&gt;_ids.json</code>. The serial log shows the GPU name, the build, one block per puzzle, and either
+<code>&gt;&gt;&gt; [VERIFIED WIN!] &lt;pid&gt; (&lt;bits&gt;b): &lt;old&gt; -&gt; &lt;new&gt; (&lt;delta&gt;)</code> or <code>--- [no win] ...</code>.</p>
+<p>The log ends with <code>=== H100_SWEEP_DEMO_DONE ===</code> only when the runner and the final upload both
+succeeded. Otherwise it ends with <code>=== H100_SWEEP_DEMO_FAILED ... ===</code> and the reason. The VM powers off
+either way. Results land in <code>&lt;KAGGLE_USERNAME&gt;/santa-2026-h100-sweep-out</code>: <code>&lt;batch&gt;_summary.json</code>,
+<code>&lt;batch&gt;.log</code>, and one <code>win_&lt;pid&gt;_&lt;len&gt;.json</code> per improved puzzle.</p>
+<h2 id="resume-after-preemption">Resume after preemption</h2>
+<p>The VM is created with <code>on_preemption: STOP</code>, and <code>cloud-init</code> does not rerun the sweep on a restart.
+To resume, delete the stopped VM and its disk, then launch again with the same <code>--batch</code> and IDs. The new
+VM downloads the output dataset; <code>run_sweep.py</code> keeps the saved wins and results and skips the puzzles
+already done. A puzzle that was running when the VM stopped runs again from the start, and anything
+finished after the last checkpoint upload (every 5 puzzles) is lost.</p>
+<h2 id="validate">Validate</h2>
+<p>Offline, from this folder:</p>
+<div class="codehilite"><pre><span></span><code>python3<span class="w"> </span>-m<span class="w"> </span>unittest<span class="w"> </span>discover<span class="w"> </span>-s<span class="w"> </span>tests
+</code></pre></div>
+
+<p>These tests mock the Nebius CLI. They check that <code>--dry-run</code> calls nothing, that only one disk is
+created, that on-demand needs <code>--allow-on-demand</code>, that spec files holding the key are private and
+removed, that <code>run.sh</code> checks both exit codes, and that a resumed run skips finished IDs and keeps wins.</p>
+<p>The December 2026 measurements on the walkthrough page came from an earlier version of these scripts.
+This version, with the changes above, has not been run on an H100 yet.</p>
+<h2 id="limitations-and-cleanup">Limitations and cleanup</h2>
+<ul>
+<li>Spot capacity varies by region; a preemptible request can fail.</li>
+<li>The Kaggle key reaches the VM through <code>cloud-init</code> user data, which processes on the VM can read.
+  Use a key you can revoke.</li>
+</ul>
+<p>Delete the VM and its boot disk when you are done; the disk keeps billing after poweroff:</p>
+<div class="codehilite"><pre><span></span><code>nebius<span class="w"> </span>compute<span class="w"> </span>instance<span class="w"> </span>delete<span class="w"> </span>--id<span class="w"> </span><span class="s2">"&lt;INSTANCE_ID&gt;"</span>
+nebius<span class="w"> </span>compute<span class="w"> </span>disk<span class="w"> </span>delete<span class="w"> </span>--id<span class="w"> </span><span class="s2">"&lt;DISK_ID&gt;"</span>
+</code></pre></div>
+
+<h2 id="source-and-license">Source and license</h2>
+<p>Written by AbdulMajed Raja for the Nebius cookbook. Previously published at
+<code>amrrs/kaggle-santa-2026-h100-solver</code> (revision <code>7c83740</code>); this copy adds <code>stage_dataset.py</code>, the tests,
+resume, and the launcher fixes.</p>
+  </article>
+</div>
+<footer><div class="container"><div class="footer-bottom">
+  <span>Recipes © Nebius · <a href="https://github.com/nebius/token-factory-cookbook" target="_blank" rel="noopener">nebius/token-factory-cookbook</a> (MIT). Rendered for an ecosystem demo.</span>
+  <span><a href="../../../../index.html">Ecosystem &amp; Partners</a></span>
+</div></div></footer>
+<script src="../../../../assets/js/main.js"></script>
+<script src="../../../../assets/nav-logo.js"></script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Compare models on your own PDF fields · Nebius Token Factory Cookbook</title>
+<link rel="stylesheet" href="../../../../../assets/css/main.css" />
+<link rel="stylesheet" href="../../../../../assets/cookbook.css" />
+</head>
+<body>
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="../../../../../index.html" aria-label="Nebius — home"><span class="brand-logo" id="nav-logo"></span></a>
+    <div class="nav-links" id="nav-menu">
+      <a href="../../../../../index.html">Ecosystem</a>
+      <a href="../../../../../cookbook/index.html">Cookbook</a>
+      <a href="../../../../../blueprints/index.html">Agent Blueprints</a>
+      <a href="../../../../../devsite/index.html">Builder devsite</a>
+    </div>
+    <div class="nav-actions">
+      <a class="nav-cta" href="https://github.com/nebius/token-factory-cookbook" target="_blank" rel="noopener">Cookbook repo ↗</a>
+      <button class="nav-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="nav-menu"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</nav>
+<div class="cb-recipe container">
+  <div class="cb-crumb"><a href="../../../../../cookbook/index.html">← Cookbook</a><a class="btn secondary" href="https://github.com/nebius/token-factory-cookbook/tree/main/evaluations/benchmark-vision-models/custom" target="_blank" rel="noopener">View source on GitHub ↗</a></div>
+  
+  <article class="cb-content">
+<h1 id="compare-models-on-your-own-pdf-fields">Compare models on your own PDF fields</h1>
+<p>Use this test when you can write down the exact answer you need, such as an invoice ID and amount due. Follow the <a href="https://github.com/nebius/token-factory-cookbook/blob/main/evaluations/benchmark-vision-models/custom/README.md" target="_blank" rel="noopener">recipe setup</a> and run these commands from <code>evaluations/benchmark-vision-models/</code>. Coding agents should use the <a href="https://github.com/nebius/token-factory-cookbook/blob/main/evaluations/benchmark-vision-models/custom/AGENTS.md" target="_blank" rel="noopener">agent guide</a>.</p>
+<h2 id="check-the-scoring-offline">Check the scoring offline</h2>
+<div class="codehilite"><pre><span></span><code>python<span class="w"> </span>custom/run.py<span class="w"> </span>--demo
+python<span class="w"> </span>-m<span class="w"> </span>unittest<span class="w"> </span>discover<span class="w"> </span>-s<span class="w"> </span>custom
+</code></pre></div>
+
+<p>The demo uses three <a href="https://github.com/nebius/token-factory-cookbook/blob/main/evaluations/benchmark-vision-models/custom/examples.jsonl" target="_blank" rel="noopener">synthetic invoices</a> and two sets of canned replies. Both confuse one subtotal with the amount due. The first also stops halfway through another answer. All rates, token counts and timings below are illustrative. No key or network access is needed.</p>
+<table>
+<thead>
+<tr>
+<th>Fixture</th>
+<th style="text-align: right;">Correct fields</th>
+<th style="text-align: right;">Passing cases</th>
+<th style="text-align: right;">Median seconds</th>
+<th style="text-align: right;">USD</th>
+<th style="text-align: right;">USD per pass</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>offline-fixture</td>
+<td style="text-align: right;">5/9</td>
+<td style="text-align: right;">1/3</td>
+<td style="text-align: right;">0.5</td>
+<td style="text-align: right;">0.00024</td>
+<td style="text-align: right;">0.00024</td>
+</tr>
+<tr>
+<td>offline-fixture-b</td>
+<td style="text-align: right;">8/9</td>
+<td style="text-align: right;">2/3</td>
+<td style="text-align: right;">0.8</td>
+<td style="text-align: right;">0.00042</td>
+<td style="text-align: right;">0.00021</td>
+</tr>
+</tbody>
+</table>
+<p>The second fixture costs more in total. Because it passes twice as many cases, each passing case costs less.</p>
+<h2 id="label-a-page">Label a page</h2>
+<p>Put a PDF you have permission to process in <code>private/sample.pdf</code>. Render one page locally. Page numbers start at 1.</p>
+<div class="codehilite"><pre><span></span><code>python<span class="w"> </span>custom/render_page.py<span class="w"> </span>private/sample.pdf<span class="w"> </span>--page<span class="w"> </span><span class="m">1</span><span class="w"> </span>--output<span class="w"> </span>private/pages/sample-1.png
+</code></pre></div>
+
+<p>Rendering uses 300 dpi RGB, with Lanczos downsampling above 4.1 megapixels. The helper refuses to overwrite existing files. Inspect the PNG and create <code>private/cases.jsonl</code> with one JSON object per line. Replace the example labels with the values you see.</p>
+<div class="codehilite"><pre><span></span><code>{"id":"case-1","image":"pages/sample-1.png","expected":{"invoice_id":"00421","currency":"GBP","total":"19.20"}}
+</code></pre></div>
+
+<ul>
+<li>Use a unique ID and the same fields in every case. Strings preserve leading zeros and trailing decimal places. Use JSON <code>null</code> for a field you verified was absent.</li>
+<li>Each case takes either a PNG or JPEG path relative to the cases file, or a <code>text</code> string in place of <code>image</code>. All selected cases are loaded into memory.</li>
+<li>To define ambiguous fields, put instructions such as “Extract the final amount due after tax, without a currency symbol” in <code>private/task.txt</code> and add <code>--prompt private/task.txt</code>. Keep the same prompt across models.</li>
+<li>Reserve unseen documents for the final comparison. Split by template or customer if pages share a layout.</li>
+</ul>
+<h2 id="preview-a-pilot">Preview a pilot</h2>
+<p>Choose two vision endpoints available to your Nebius Token Factory account using the <a href="https://github.com/nebius/token-factory-cookbook/blob/main/evaluations/benchmark-vision-models/custom/README.md" target="_blank" rel="noopener">recipe guide</a>. Load your key as described in the recipe. The following command checks access and saves public list prices. It makes no inference requests.</p>
+<div class="codehilite"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>--locked<span class="w"> </span>--env-file<span class="w"> </span>.env<span class="w"> </span>python<span class="w"> </span>models.py<span class="w"> </span>--vision<span class="w"> </span>--account<span class="w"> </span>--model<span class="w"> </span><span class="s1">'&lt;model-id-a&gt;'</span><span class="w"> </span>--model<span class="w"> </span><span class="s1">'&lt;model-id-b&gt;'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--save-prices<span class="w"> </span>private/prices.json
+</code></pre></div>
+
+<p>You can also supply your own rates in <code>private/prices.json</code>. Use exact endpoint IDs and numeric USD rates per million tokens. These placeholders and rates only illustrate the format.</p>
+<div class="codehilite"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"&lt;model-id-a&gt;"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"input"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span><span class="p">,</span><span class="w"> </span><span class="nt">"output"</span><span class="p">:</span><span class="w"> </span><span class="mf">1.5</span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"&lt;model-id-b&gt;"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"input"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">"output"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="nt">"cached_input"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.25</span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Run the preview with the same IDs. The preview validates the selected inputs and prices offline.</p>
+<div class="codehilite"><pre><span></span><code>python<span class="w"> </span>custom/run.py<span class="w"> </span>--cases<span class="w"> </span>private/cases.jsonl<span class="w"> </span>--limit<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--model<span class="w"> </span><span class="s1">'&lt;model-id-a&gt;'</span><span class="w"> </span>--model<span class="w"> </span><span class="s1">'&lt;model-id-b&gt;'</span><span class="w"> </span>--prices<span class="w"> </span>private/prices.json
+</code></pre></div>
+
+<p>One page across two models means two calls and up to 2,048 completion tokens. Input tokens, including the image, cost extra. After reviewing the data and budget, replace <code>python</code> with <code>uv run --locked --env-file .env python</code> and append <strong><code>--execute</code></strong> to send paid requests. Only the selected image or text, instructions, field names and inference settings go to the chat API. Keep keys, labels and identifying details out of the prompt.</p>
+<p>The runner makes one sequential attempt per case and model with temperature 0, <code>--max-tokens 1024</code> and <code>--timeout 90</code> seconds per socket operation. It never retries. HTTP 400, 401, 402, 403 and 404 stop the run. Removing <code>--limit</code> includes every row, even a previously billed pilot case.</p>
+<h2 id="read-the-results">Read the results</h2>
+<ul>
+<li>A whole case passes when the reply finishes and contains one JSON object with exactly the expected keys and values. An extra key fails the case. Matching fields still earn credit. A missing key fails even when the expected value is null. Duplicate keys, invalid JSON, truncation and request failures earn zero field credit.</li>
+<li>Median request time includes failed attempts. Estimated spend includes all attempts. Divide that spend by passing cases for USD per pass. With no passes, that metric is undefined.</li>
+<li>Missing prices or incomplete input and output usage for even one attempt make that model's cost unknown (<code>n/a</code> in the console, <code>null</code> in JSON). Reported cached tokens use <code>cached_input</code> when supplied. Remaining input tokens use the regular input rate. Actual charges may vary.</li>
+</ul>
+<p>Each demo or execution creates a local folder under <code>runs/</code>. Inspect <code>summary.json</code> for field percentages, failure counts and cost, and <code>scores.json</code> for individual matches. <strong>Keep the folder private.</strong> The plan records the prompt, rates, settings, IDs and dataset hash in <code>plan.json</code>. The file <code>replies.jsonl</code> contains expected answers, model replies, timing and usage.</p>
+<p>To test a different parser, edit <code>parse()</code> in <a href="https://github.com/nebius/token-factory-cookbook/blob/main/evaluations/benchmark-vision-models/custom/run.py" target="_blank" rel="noopener">run.py</a> and replay the saved replies offline. Substitute the printed run folder. This writes a new <code>rescore-*</code> subfolder and preserves the original scores.</p>
+<div class="codehilite"><pre><span></span><code>python<span class="w"> </span>custom/run.py<span class="w"> </span>--rescore<span class="w"> </span><span class="s1">'runs/&lt;run-id&gt;'</span>
+</code></pre></div>
+
+<p>Remove generated run folders and local page images when you finish. Keep your original documents and labels separate from files you share.</p>
+  </article>
+</div>
+<footer><div class="container"><div class="footer-bottom">
+  <span>Recipes © Nebius · <a href="https://github.com/nebius/token-factory-cookbook" target="_blank" rel="noopener">nebius/token-factory-cookbook</a> (MIT). Rendered for an ecosystem demo.</span>
+  <span><a href="../../../../../index.html">Ecosystem &amp; Partners</a></span>
+</div></div></footer>
+<script src="../../../../../assets/js/main.js"></script>
+<script src="../../../../../assets/nav-logo.js"></script>
+</body>
+</html>
