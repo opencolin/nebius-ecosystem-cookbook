@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Build a voice agent with Bolna and Nebius Token Factory · Nebius Token Factory Cookbook</title>
+<link rel="stylesheet" href="../../../../assets/css/main.css" />
+<link rel="stylesheet" href="../../../../assets/cookbook.css" />
+</head>
+<body>
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="../../../../index.html" aria-label="Nebius — home"><span class="brand-logo" id="nav-logo"></span></a>
+    <div class="nav-links" id="nav-menu">
+      <a href="../../../../index.html">Ecosystem</a>
+      <a href="../../../../cookbook/index.html">Cookbook</a>
+      <a href="../../../../blueprints/index.html">Agent Blueprints</a>
+      <a href="../../../../devsite/index.html">Builder devsite</a>
+    </div>
+    <div class="nav-actions">
+      <a class="nav-cta" href="https://github.com/nebius/token-factory-cookbook" target="_blank" rel="noopener">Cookbook repo ↗</a>
+      <button class="nav-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="nav-menu"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</nav>
+<div class="cb-recipe container">
+  <div class="cb-crumb"><a href="../../../../cookbook/index.html">← Cookbook</a><a class="btn secondary" href="https://github.com/nebius/token-factory-cookbook/tree/main/integrations/bolna" target="_blank" rel="noopener">View source on GitHub ↗</a></div>
+  
+  <article class="cb-content">
+<h1 id="build-a-voice-agent-with-bolna-and-nebius-token-factory">Build a voice agent with Bolna and Nebius Token Factory</h1>
+<p>A caller wants to know if Cedar Bike Shop opens on Sunday. First check the shop's answer directly on Nebius Token Factory. Then use the same prompt and model in a Bolna Web Call. Testing the two paths separately helps you locate a delay or a wrong answer.</p>
+<p>Setting this up with a coding agent? Point it at <a href="https://github.com/nebius/token-factory-cookbook/blob/main/integrations/bolna/AGENTS.md" target="_blank" rel="noopener">AGENTS.md</a>.</p>
+<h2 id="requirements">Requirements</h2>
+<p>Run commands from <code>integrations/bolna</code>. The verification script uses Python 3.9+ and the standard library. You'll need a <a href="https://tokenfactory.nebius.com/">Token Factory API key</a>, a <a href="https://platform.bolna.ai/agent-studio">Bolna account</a> with credit, a browser and a microphone. No phone number is required. The script makes one billable chat request after checking model availability. Bolna bills separately for its services.</p>
+<h2 id="test-offline">Test offline</h2>
+<div class="codehilite"><pre><span></span><code>python3<span class="w"> </span>-m<span class="w"> </span>unittest<span class="w"> </span>-v
+</code></pre></div>
+
+<p>This checks the prompt, model selection, streamed text assembly and error handling without a key or network connection.</p>
+<h2 id="set-your-api-key-and-verify-the-model">Set your API key and verify the model</h2>
+<p>With <a href="https://docs.astral.sh/uv/">uv</a>, create a local settings file once.</p>
+<div class="codehilite"><pre><span></span><code><span class="o">[</span><span class="w"> </span>-f<span class="w"> </span>.env<span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span>cp<span class="w"> </span>env.example<span class="w"> </span>.env
+</code></pre></div>
+
+<p>Set <code>NEBIUS_API_KEY</code> in the ignored <code>.env</code> file. Keep it out of the prompt and source code. Then run the check.</p>
+<div class="codehilite"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>--env-file<span class="w"> </span>.env<span class="w"> </span>verify.py
+</code></pre></div>
+
+<p>Without uv, supply the same environment variable through your shell's secret manager and run <code>python3 verify.py</code>. For a one-off Bash or Zsh session, you can also enter the key silently at the prompt.</p>
+<div class="codehilite"><pre><span></span><code><span class="o">(</span><span class="nb">read</span><span class="w"> </span>-rs<span class="w"> </span>NEBIUS_API_KEY<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nv">NEBIUS_API_KEY</span><span class="o">=</span><span class="s2">"</span><span class="nv">$NEBIUS_API_KEY</span><span class="s2">"</span><span class="w"> </span>python3<span class="w"> </span>verify.py<span class="o">)</span>
+</code></pre></div>
+
+<p><a href="https://github.com/nebius/token-factory-cookbook/blob/main/integrations/bolna/verify.py" target="_blank" rel="noopener">verify.py</a> checks the catalog, reads <a href="https://github.com/nebius/token-factory-cookbook/blob/main/integrations/bolna/shop.txt" target="_blank" rel="noopener">shop.txt</a>, and streams the reply from <code>deepseek-ai/DeepSeek-V4.1-Flash-1017-fast</code>. On December 23, 2026, we received this answer.</p>
+<div class="codehilite"><pre><span></span><code>Are you open on Sunday?
+No, we are closed on Sundays.
+</code></pre></div>
+
+<p>Wording can vary. The script checks for “closed” and a short answer. Read the reply to confirm its meaning. If the model is unavailable, check the <a href="https://tokenfactory.nebius.com/models">catalog</a> before choosing a replacement in both the script and Bolna.</p>
+<h2 id="connect-bolna">Connect Bolna</h2>
+<ol>
+<li>In <strong>Agent Studio</strong>, select <strong>Build from scratch</strong> and <strong>Cascaded</strong>. Set English as the default language. Use “Hi, this is Cedar Bike Shop. How can I help?” as the welcome message. Paste <a href="https://github.com/nebius/token-factory-cookbook/blob/main/integrations/bolna/shop.txt" target="_blank" rel="noopener">shop.txt</a> into the agent canvas.</li>
+<li>Open <strong>Intelligence → Provider → Add custom LLM</strong>. In the new dialog choose <strong>Nebius</strong>. Enter <code>https://api.tokenfactory.nebius.com/v1</code> as the endpoint, <code>deepseek-ai/DeepSeek-V4.1-Flash-1017-fast</code> as the model, and <code>deepseek</code> as the family. Enter your Token Factory key in the masked field and choose <strong>Add model</strong>. Confirm the full ID under the custom provider.</li>
+<li>Under <strong>Languages &amp; Voice</strong>, choose Deepgram Nova-3 and ElevenLabs Eleven Turbo v2.5. We used the Sheps Rocky voice. Save the agent.</li>
+<li>In <strong>Test options → Chat with agent</strong>, ask about Saturday closing time and then “And on Sunday?” Expect four PM and closed. Ask about helmet rentals. The agent should acknowledge that it doesn't know.</li>
+<li>Choose <strong>Web Call</strong>, allow microphone access and ask about Sunday and tune-ups. End the call. In <strong>Call History → Debug</strong>, compare <strong>Transcript</strong> with your words and confirm that the <code>llm</code> response in <strong>Execution logs</strong> shows the same model ID. The fixed greeting alone cannot verify inference.</li>
+</ol>
+<p>We tested the dashboard workflow in chat and a browser call. The agent correctly said it was closed on Sundays and quoted forty dollars for a tune-up. The script runs independently of Bolna. It doesn't create an agent or test audio. Telephone calls and dedicated endpoints were outside this test.</p>
+<h2 id="cleanup">Cleanup</h2>
+<p>Use fictional details because the call history can retain recordings. Remove the test agent and unused custom model when finished, checking for other agents that may depend on it. Revoke a dedicated test key and remove your local <code>.env</code> when you no longer need them.</p>
+<h2 id="reference">Reference</h2>
+<p><a href="https://www.bolna.ai/docs/custom-llm-inference/nebius#use-nebius-token-factory-as-the-llm-for-bolna-agents">Bolna's guide to using Nebius Token Factory</a></p>
+  </article>
+</div>
+<footer><div class="container"><div class="footer-bottom">
+  <span>Recipes © Nebius · <a href="https://github.com/nebius/token-factory-cookbook" target="_blank" rel="noopener">nebius/token-factory-cookbook</a> (MIT). Rendered for an ecosystem demo.</span>
+  <span><a href="../../../../index.html">Ecosystem &amp; Partners</a></span>
+</div></div></footer>
+<script src="../../../../assets/js/main.js"></script>
+<script src="../../../../assets/nav-logo.js"></script>
+</body>
+</html>
